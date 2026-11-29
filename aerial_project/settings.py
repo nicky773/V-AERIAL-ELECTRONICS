@@ -189,7 +189,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # Product and website image files stay on the local filesystem until a complete
 # R2 configuration is present. Static assets remain served by WhiteNoise.
 STORAGES = {
-    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'default': {'BACKEND': 'store.storage.DatabaseStorage'},
     'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
 }
 

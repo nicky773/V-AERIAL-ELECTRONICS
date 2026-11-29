@@ -13,7 +13,9 @@
     <h5 class="mb-3">Brand and identity</h5>
     <label class="form-label">Business name</label><input name="business_name" value="{{ site.business_name }}" class="form-control mb-3" required>
     <label class="form-label">Brand slogan</label><input name="brand_slogan" value="{{ site.brand_slogan }}" class="form-control mb-3" required>
-    <label class="form-label">Logo image URL</label><input name="logo_url" value="{{ site.logo_url }}" type="url" class="form-control mb-3" placeholder="https://example.com/logo.png">
+    <label class="form-label">Upload logo</label><input name="logo_image" type="file" accept="image/*" class="form-control mb-1">
+    {% if site.logo_image %}<div class="small text-muted mb-2">Current logo: {{ site.logo_image.name }}</div>{% endif %}
+    <label class="form-label">Or logo image URL</label><input name="logo_url" value="{{ site.logo_url }}" type="url" class="form-control mb-3" placeholder="https://example.com/logo.png">
     <label class="form-label">Footer description</label><input name="footer_text" value="{{ site.footer_text }}" class="form-control">
   </div></div>
 

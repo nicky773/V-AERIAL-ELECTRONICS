@@ -25,4 +25,10 @@ for slug, url in category_images.items():
 for slug, url in product_images.items():
     Product.objects.filter(slug=slug).update(image_url=url)
 
+# Any other product without a photo gets its category's photo, so every item shows an image.
+for product in Product.objects.filter(image_url='', image='').select_related('category'):
+    fallback = category_images.get(product.category.slug)
+    if fallback:
+        Product.objects.filter(pk=product.pk).update(image_url=fallback)
+
 print('Catalog imagery updated')

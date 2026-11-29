@@ -246,6 +246,8 @@ def website(request):
             setattr(settings, field, request.POST.get(field, getattr(settings, field, '')))
         if 'hero_image' in request.FILES:
             settings.hero_image = request.FILES['hero_image']
+        if 'logo_image' in request.FILES:
+            settings.logo_image = request.FILES['logo_image']
         settings.save()
         django_messages.success(request, 'Website settings saved successfully.')
         return redirect('admin_website')

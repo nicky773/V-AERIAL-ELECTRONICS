@@ -4,6 +4,7 @@ import tempfile
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -65,22 +66,20 @@ class ProfileTests(TestCase):
     def test_new_photo_replaces_the_old_file(self):
         self.client.force_login(self.customer)
         self.client.post(reverse('profile'), {'full_name': 'Amina', 'photo': self.upload('a.png')})
-        first = UserProfile.objects.get(user=self.customer).photo.path
+        first = UserProfile.objects.get(user=self.customer).photo.name
         self.client.post(reverse('profile'), {'full_name': 'Amina', 'photo': self.upload('b.png')})
-        second = UserProfile.objects.get(user=self.customer).photo.path
+        second = UserProfile.objects.get(user=self.customer).photo.name
         self.assertNotEqual(first, second)
-        import os
-        self.assertFalse(os.path.exists(first))
-        self.assertTrue(os.path.exists(second))
+        self.assertFalse(default_storage.exists(first))
+        self.assertTrue(default_storage.exists(second))
 
     def test_remove_photo_deletes_the_file(self):
         self.client.force_login(self.customer)
         self.client.post(reverse('profile'), {'full_name': 'Amina', 'photo': self.upload()})
-        path = UserProfile.objects.get(user=self.customer).photo.path
+        name = UserProfile.objects.get(user=self.customer).photo.name
         self.client.post(reverse('profile'), {'action': 'remove_photo'})
         self.assertFalse(UserProfile.objects.get(user=self.customer).photo)
-        import os
-        self.assertFalse(os.path.exists(path))
+        self.assertFalse(default_storage.exists(name))
 
     def test_text_file_renamed_as_image_is_rejected(self):
         self.client.force_login(self.customer)
