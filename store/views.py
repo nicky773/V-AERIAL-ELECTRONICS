@@ -1,7 +1,7 @@
-from types import SimpleNamespace
 import json
 import os
 import uuid
+from types import SimpleNamespace
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -380,3 +380,14 @@ def ai_assistant(request):
         return JsonResponse({'answer': answer, 'ai': False, 'language': language})
 
     return JsonResponse({'answer': answer, 'ai': False, 'language': language})
+
+
+def stored_file(request, path):
+    from django.http import Http404, HttpResponse
+    from .models import StoredFile
+    obj = StoredFile.objects.filter(path=path).first()
+    if obj is None:
+        raise Http404('File not found')
+    response = HttpResponse(bytes(obj.content), content_type=obj.content_type or 'application/octet-stream')
+    response['Cache-Control'] = 'public, max-age=86400'
+    return response

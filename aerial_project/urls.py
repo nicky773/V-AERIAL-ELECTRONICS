@@ -15,7 +15,7 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, re_path
 from django.conf import settings
 from django.conf.urls.static import static
 
@@ -73,6 +73,7 @@ urlpatterns = [
     path('staff/passkey/login/begin/', accounts.passkey_login_begin, name='passkey_login_begin'),
     path('staff/passkey/login/complete/', accounts.passkey_login_complete, name='passkey_login_complete'),
     path('invoice/verify/<str:invoice_number>/', orders.verify_invoice, name='verify_invoice'),
+    re_path(r'^media-files/(?P<path>.+)$', store.stored_file, name='stored_file'),
 ]
 
 if settings.DEBUG:

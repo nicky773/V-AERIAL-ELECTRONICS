@@ -15,7 +15,7 @@
 <nav class="navbar navbar-expand-lg sticky-top bg-white border-bottom">
   <div class="container">
     <a class="navbar-brand aerial-brand fw-bold text-primary" href="{% url 'home' %}">
-      <span class="aerial-brand-name"><i class="bi bi-lightning-charge-fill"></i> {% if site_settings.logo_url %}<img src="{{ site_settings.logo_url }}" alt="{{ site_settings.business_name }}" style="height:32px">{% else %}AERIAL <span class="text-dark">ELECTRONICS</span>{% endif %}</span>
+      <span class="aerial-brand-name"><i class="bi bi-lightning-charge-fill"></i> {% if site_settings.logo_image %}<img src="{{ site_settings.logo_image.url }}" alt="{{ site_settings.business_name }}" style="height:32px">{% elif site_settings.logo_url %}<img src="{{ site_settings.logo_url }}" alt="{{ site_settings.business_name }}" style="height:32px">{% else %}AERIAL <span class="text-dark">ELECTRONICS</span>{% endif %}</span>
       <span class="aerial-brand-slogan">{{ site_settings.brand_slogan }}</span>
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>

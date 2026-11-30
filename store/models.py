@@ -57,6 +57,7 @@ class SiteSettings(models.Model):
     business_name = models.CharField(max_length=200, default='AERIAL ELECTRONICS')
     brand_slogan = models.CharField(max_length=300, default='YOUR DESTINATION FOR RELIABLE ELECTRONIC DEVICES')
     logo_url = models.URLField(blank=True)
+    logo_image = models.ImageField(upload_to='site/', blank=True, null=True)
     footer_text = models.CharField(max_length=300, default='Technology for a smarter world.')
 
     hero_badge = models.CharField(max_length=200, default='Technology for a smarter world')
@@ -95,3 +96,14 @@ class SiteSettings(models.Model):
 
     def __str__(self):
         return self.business_name
+
+
+class StoredFile(models.Model):
+    """Uploaded images/files kept inside PostgreSQL (no external storage needed)."""
+    path = models.CharField(max_length=500, unique=True)
+    content = models.BinaryField()
+    content_type = models.CharField(max_length=100, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.path
