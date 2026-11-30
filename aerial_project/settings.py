@@ -242,10 +242,6 @@ DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'AERIAL ELECTRONICS <aerial
 # instead of failing. Only applies when DEBUG is on, so production always sends real email.
 if DEBUG and not EMAIL_HOST_PASSWORD and EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend':
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-# Brevo transactional email: when BREVO_API_KEY is set, send through Brevo's API instead of SMTP.
-BREVO_API_KEY = os.getenv('BREVO_API_KEY', '')
-if BREVO_API_KEY:
-    EMAIL_BACKEND = 'aerial_project.brevo_email.BrevoApiEmailBackend'
 
 # SMS login (MTN API)
 SMS_BACKEND = os.getenv('SMS_BACKEND', 'django.core.mail.backends.console.EmailBackend')
