@@ -21,6 +21,9 @@ services:
         value: https://v-aerial-electronics.onrender.com
       - key: EMAIL_HOST_PASSWORD
         sync: false
+      # Brevo API key (HTTPS). Render blocks outbound SMTP, so verification codes and invoices are sent through this instead.
+      - key: BREVO_API_KEY
+        sync: false
       - key: R2_BUCKET_NAME
         sync: false
       - key: R2_ENDPOINT_URL
