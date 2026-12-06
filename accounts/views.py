@@ -208,14 +208,20 @@ def login_view(request):
 
         next_url = _safe_next(request, request.GET.get('next') or request.POST.get('next'))
         remember = bool(request.POST.get('remember'))
-        if user and user.is_active and user.is_staff:
-            # Administrators must use the separate admin sign-in page; never send them a customer code.
-            messages.error(request, 'Administrator accounts sign in on the Admin sign-in page.')
-        elif user and user.is_active:
+        if user and user.is_active:
+            # One sign-in for customers and administrators. Each gets a code by email; the purpose decides where they land.
+            if user.is_staff:
+                purpose = 'admin-login'
+                subject = 'Administrator Sign-In Code'
+                greeting = 'Use this code to finish signing in to the administration area.'
+            else:
+                purpose = 'login'
+                subject = 'Your Sign-In Verification Code'
+                greeting = 'Use this code to finish signing in.'
             try:
-                issue_email_otp(user, 'login', 'Your Sign-In Verification Code', 'Use this code to finish signing in.')
+                issue_email_otp(user, purpose, subject, greeting)
             except OTPRateLimitError:
-                _set_otp_session(request, user, 'login')
+                _set_otp_session(request, user, purpose)
                 request.session['otp_next'] = next_url
                 request.session['otp_remember'] = remember
                 messages.info(request, 'A recent sign-in code may still be valid. Check your inbox before requesting another.')
@@ -224,7 +230,7 @@ def login_view(request):
                 logger.exception('Could not send the sign-in verification email.')
                 messages.error(request, 'We could not send the verification email. Check your email settings and try again.')
             else:
-                _set_otp_session(request, user, 'login')
+                _set_otp_session(request, user, purpose)
                 request.session['otp_next'] = next_url
                 request.session['otp_remember'] = remember
                 messages.success(request, f'We sent a verification code to {mask_email(user.email)}.')
@@ -242,29 +248,8 @@ def login_view(request):
 
 
 def staff_login(request):
-    if request.user.is_authenticated and request.user.is_staff:
-        return redirect('admin_dashboard')
-    if request.method == 'POST':
-        email = request.POST.get('email', '').strip().lower()
-        password = request.POST.get('password', '')
-        user = authenticate(request, username=email, password=password)
-        if user and user.is_staff:
-            try:
-                issue_email_otp(user, 'admin-login', 'Administrator Sign-In Code', 'Use this code to finish signing in to the administration area.')
-            except OTPRateLimitError:
-                _set_otp_session(request, user, 'admin-login')
-                messages.info(request, 'A recent sign-in code may still be valid. Check your inbox before requesting another.')
-                return redirect('verify_otp')
-            except Exception:
-                logger.exception('Could not send the administrator verification email.')
-                messages.error(request, 'We could not send the administrator verification email. Check email settings.')
-            else:
-                _set_otp_session(request, user, 'admin-login')
-                messages.success(request, f'We sent a verification code to {mask_email(user.email)}.')
-                return redirect('verify_otp')
-        else:
-            messages.error(request, 'Invalid administrator credentials.')
-    return render(request, 'accounts/staff_login.html')
+    """The separate admin sign-in page was merged into the main sign-in page. Keep the old address working."""
+    return redirect('login')
 
 
 def forgot_password(request):
