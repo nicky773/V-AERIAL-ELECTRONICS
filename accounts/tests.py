@@ -23,7 +23,7 @@ class AuthenticationFlowTests(TestCase):
         return match.group(1)
 
     def test_authentication_pages_render(self):
-        for route in ('register', 'login', 'staff_login', 'forgot_password'):
+        for route in ('register', 'login', 'forgot_password'):
             with self.subTest(route=route):
                 self.assertEqual(self.client.get(reverse(route)).status_code, 200)
 
@@ -179,9 +179,9 @@ class AuthenticationFlowTests(TestCase):
         self.assertEqual(len(mail.outbox), 0)
         self.assertIsNone(self.client.session.get('otp_user_id'))
 
-    def test_staff_login_requires_otp(self):
+    def test_administrator_sign_in_requires_otp(self):
         user = User.objects.create_user(username='admin@example.com', email='admin@example.com', password='Strong-test-password-42!', is_staff=True)
-        response = self.client.post(reverse('staff_login'), {'email': user.email, 'password': 'Strong-test-password-42!'})
+        response = self.client.post(reverse('login'), {'identifier': user.email, 'password': 'Strong-test-password-42!'})
         self.assertRedirects(response, reverse('verify_otp'))
         response = self.client.post(reverse('verify_otp'), {'code': self.get_code()})
         self.assertRedirects(response, reverse('admin_dashboard'))
