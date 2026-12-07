@@ -22,7 +22,7 @@
           </div>
           <div class="input-group mb-3">
             <input id="loginPassword" type="password" name="password" class="form-control" placeholder="Enter your password" autocomplete="current-password" required>
-            <button class="btn btn-outline-secondary" type="button" id="togglePassword" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye"></i></button>
+            <button class="btn btn-outline-secondary" type="button" data-password-toggle="loginPassword" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye"></i></button>
           </div>
 
           <div class="form-check mb-4">
@@ -38,17 +38,4 @@
     </section>
   </div>
 </main>
-<script>
-(() => {
-  const password = document.getElementById('loginPassword');
-  const toggle = document.getElementById('togglePassword');
-  toggle?.addEventListener('click', () => {
-    const show = password.type === 'password';
-    password.type = show ? 'text' : 'password';
-    toggle.setAttribute('aria-pressed', String(show));
-    toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-    toggle.innerHTML = show ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
-  });
-})();
-</script>
 {% endblock %}

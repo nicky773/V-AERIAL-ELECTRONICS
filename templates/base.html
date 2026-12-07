@@ -114,5 +114,50 @@ function googleTranslateElementInit(){new google.translate.TranslateElement({pag
   });
 })();
 </script>
+<script>
+// Images with data-fallback switch to a local picture if the remote image cannot load.
+document.querySelectorAll('img[data-fallback]').forEach(img => {
+  const useFallback = () => { if (img.src !== img.dataset.fallback) img.src = img.dataset.fallback; };
+  img.addEventListener('error', useFallback);
+  if (img.complete && img.naturalWidth === 0) useFallback();
+});
+
+// Password fields: an eye button shows or hides the password, and [data-password-rules] inputs tick off the strength checklist.
+(() => {
+  document.querySelectorAll('[data-password-toggle]').forEach(button => {
+    const input = document.getElementById(button.dataset.passwordToggle);
+    if (!input) return;
+    button.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.setAttribute('aria-pressed', String(show));
+      button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      button.innerHTML = show ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+    });
+  });
+
+  const checks = {
+    length: value => value.length >= 8,
+    upper: value => /[A-Z]/.test(value),
+    lower: value => /[a-z]/.test(value),
+    digit: value => /[0-9]/.test(value),
+    special: value => /[^A-Za-z0-9\s]/.test(value),
+  };
+  document.querySelectorAll('[data-password-rules]').forEach(input => {
+    const list = document.querySelector(`[data-rules-for="${input.id}"]`);
+    if (!list) return;
+    const update = () => {
+      list.querySelectorAll('[data-rule]').forEach(item => {
+        const ok = Boolean(checks[item.dataset.rule]?.(input.value));
+        item.classList.toggle('text-success', ok);
+        item.classList.toggle('text-muted', !ok);
+        item.querySelector('i').className = ok ? 'bi bi-check-circle-fill me-1' : 'bi bi-circle me-1';
+      });
+    };
+    input.addEventListener('input', update);
+    update();
+  });
+})();
+</script>
 </body>
 </html>

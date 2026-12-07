@@ -16,9 +16,10 @@
         <label class="form-label" for="registerPhone">Phone number <span class="text-muted">(optional)</span></label>
         <input id="registerPhone" type="tel" name="phone" class="form-control mb-3" placeholder="0788 000 000" autocomplete="tel">
         <label class="form-label" for="registerPassword">Password</label>
-        <input id="registerPassword" type="password" name="password" class="form-control mb-3" autocomplete="new-password" required>
+        {% include 'includes/password_field.html' with field_id='registerPassword' field_name='password' rules=True confirm_id='registerPasswordConfirm' %}
+        {% include 'includes/password_rules.html' with field_id='registerPassword' %}
         <label class="form-label" for="registerPasswordConfirm">Confirm password</label>
-        <input id="registerPasswordConfirm" type="password" name="password_confirm" class="form-control mb-4" autocomplete="new-password" required>
+        {% include 'includes/password_field.html' with field_id='registerPasswordConfirm' field_name='password_confirm' %}
         <button class="btn btn-primary w-100 auth-submit" type="submit"><span class="button-label">Create account and send code</span><span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span></button>
       </form>
       <p class="text-center mt-4 mb-0">Already registered? <a href="{% url 'login' %}">Sign in</a></p>

@@ -469,15 +469,19 @@ def passkey_options(request):
             confirm_password = request.POST.get('confirm_password', '')
             if not request.user.check_password(current_password):
                 messages.error(request, 'The current administrator password is incorrect.')
-            elif len(new_password) < 12:
-                messages.error(request, 'The new password must contain at least 12 characters.')
             elif new_password != confirm_password:
                 messages.error(request, 'The new password and confirmation do not match.')
             else:
-                request.user.set_password(new_password)
-                request.user.save(update_fields=['password'])
-                login(request, request.user, backend='django.contrib.auth.backends.ModelBackend')
-                messages.success(request, 'Administrator password changed successfully.')
+                try:
+                    validate_password(new_password, request.user)
+                except ValidationError as exc:
+                    for error in exc.messages:
+                        messages.error(request, error)
+                else:
+                    request.user.set_password(new_password)
+                    request.user.save(update_fields=['password'])
+                    login(request, request.user, backend='django.contrib.auth.backends.ModelBackend')
+                    messages.success(request, 'Administrator password changed successfully.')
         elif action == 'delete_passkey':
             credential = PasskeyCredential.objects.filter(user=request.user, id=request.POST.get('credential_id')).first()
             if credential:
