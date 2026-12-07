@@ -91,6 +91,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'aerial_project.context_processors.site_settings',
+                'aerial_project.context_processors.admin_nav',
             ],
         },
     },

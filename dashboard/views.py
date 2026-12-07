@@ -1,16 +1,19 @@
 from django.contrib import messages as django_messages
 from django.contrib.admin.views.decorators import staff_member_required
+import datetime
 import logging
 
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
 from django.db.models import Sum
+from django.db.models.functions import TruncMonth
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.text import slugify
 
 from store.models import Category, Product, Promotion, SiteSettings
-from orders.models import Order
+from orders.models import Order, OrderItem
 from messaging.models import CustomerMessage
 from orders.views import generate_invoice_qr
 
@@ -19,13 +22,35 @@ logger = logging.getLogger(__name__)
 
 @staff_member_required
 def dashboard(request):
+    paid_orders = Order.objects.filter(payment_status='paid')
+
+    # Last six calendar months, oldest first, with paid sales for each month.
+    today = timezone.localdate()
+    year, month = today.year, today.month
+    months = []
+    for _ in range(6):
+        months.append((year, month))
+        month -= 1
+        if month == 0:
+            month, year = 12, year - 1
+    months.reverse()
+    monthly_totals = {
+        (row['month'].year, row['month'].month): row['total']
+        for row in paid_orders.annotate(month=TruncMonth('created_at')).values('month').annotate(total=Sum('total'))
+    }
+
     return render(request, 'dashboard/dashboard.html', {
-        'revenue': Order.objects.filter(payment_status='paid').aggregate(total=Sum('total'))['total'] or 0,
+        'revenue': paid_orders.aggregate(total=Sum('total'))['total'] or 0,
         'orders_count': Order.objects.count(),
         'customers_count': User.objects.filter(is_staff=False).count(),
+        'products_count': Product.objects.count(),
         'low_stock': Product.objects.filter(stock__lte=5).order_by('stock')[:10],
-        'orders': Order.objects.select_related('user').order_by('-created_at')[:8],
+        'stock_items': Product.objects.order_by('stock', 'name')[:5],
+        'orders': Order.objects.select_related('user').order_by('-created_at')[:6],
         'messages': CustomerMessage.objects.filter(replied=False).count(),
+        'top_products': OrderItem.objects.values('product__name').annotate(sold=Sum('quantity')).order_by('-sold')[:4],
+        'sales_labels': [f'{datetime.date(y, m, 1):%b}' for y, m in months],
+        'sales_values': [float(monthly_totals.get((y, m), 0)) for y, m in months],
     })
 
 

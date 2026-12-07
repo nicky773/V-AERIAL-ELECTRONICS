@@ -1,19 +1,182 @@
 {% extends 'dashboard/base.html' %}
 {% block title %}Admin Dashboard{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between"><div><h2>AERIAL ADMIN PANEL</h2><p class="text-muted">Business overview</p></div></div>
+<style>
+  .ad-kpi { border: 0; border-radius: 14px; color: #fff; padding: 20px; min-height: 120px; position: relative; overflow: hidden; }
+  .ad-kpi small { opacity: .85; font-size: .9rem; }
+  .ad-kpi h3 { font-weight: 700; margin: 4px 0 6px; }
+  .ad-kpi .ad-icon { position: absolute; right: 18px; top: 18px; font-size: 2.2rem; opacity: .35; }
+  .ad-kpi .ad-note { font-size: .8rem; opacity: .9; }
+  .ad-blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+  .ad-green { background: linear-gradient(135deg, #16a34a, #15803d); }
+  .ad-purple { background: linear-gradient(135deg, #7c3aed, #6d28d9); }
+  .ad-orange { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+  .ad-card { border: 0; border-radius: 14px; box-shadow: 0 6px 20px rgba(25,55,95,.08); background: #fff; padding: 20px; height: 100%; }
+  .ad-card h5 { font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .ad-card .ad-link { font-size: .85rem; text-decoration: none; }
+  .ad-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eef2f7; }
+  .ad-row:last-child { border-bottom: 0; }
+  .ad-thumb { width: 42px; height: 42px; border-radius: 10px; background: #eef4ff; color: #2563eb; display: grid; place-items: center; font-size: 1.2rem; flex-shrink: 0; }
+  .ad-badge { font-size: .75rem; font-weight: 600; padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+  .ad-ok { background: #dcfce7; color: #166534; }
+  .ad-warn { background: #fef3c7; color: #92400e; }
+  .ad-bad { background: #fee2e2; color: #991b1b; }
+  .ad-info { background: #dbeafe; color: #1e40af; }
+  .ad-bar { height: 6px; background: #e5edf7; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  .ad-bar span { display: block; height: 100%; background: #2563eb; border-radius: 999px; }
+  .ad-promo { border-radius: 14px; background: linear-gradient(120deg, #1e3a8a, #2563eb); color: #fff; padding: 28px; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+  .ad-promo h4 { font-weight: 800; }
+  .ad-promo .ad-yellow { background: #facc15; color: #111827; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 18px; text-decoration: none; align-self: flex-start; margin-top: 14px; }
+  .ad-chart-wrap { position: relative; height: 260px; }
+  html[data-theme="dark"] .ad-card { background: #111c2e; color: #e5edf7; }
+  html[data-theme="dark"] .ad-row { border-color: #223451; }
+</style>
+
+<div class="d-flex justify-content-between align-items-end mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Dashboard</h2>
+    <p class="text-muted mb-0">Welcome back! Here is what is happening with your store.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'admin_orders' %}"><i class="bi bi-bag-check"></i> Orders</a>
+    <a class="btn btn-primary btn-sm" href="{% url 'admin_inventory' %}"><i class="bi bi-plus-lg"></i> Add product</a>
+  </div>
+</div>
+
 <div class="row g-3">
-  <div class="col-md-3"><div class="card stat-card p-3"><small>Revenue</small><h3>RWF {{ revenue|floatformat:0 }}</h3></div></div>
-  <div class="col-md-3"><div class="card stat-card p-3"><small>Orders</small><h3>{{ orders_count }}</h3></div></div>
-  <div class="col-md-3"><div class="card stat-card p-3"><small>Customers</small><h3>{{ customers_count }}</h3></div></div>
-  <div class="col-md-3"><div class="card stat-card p-3"><small>Unread messages</small><h3>{{ messages }}</h3></div></div>
+  <div class="col-6 col-xl-3">
+    <div class="ad-kpi ad-blue"><i class="bi bi-cart3 ad-icon"></i><small>Total sales</small><h3>RWF {{ revenue|floatformat:0 }}</h3><div class="ad-note"><i class="bi bi-check-circle"></i> Paid orders</div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="ad-kpi ad-green"><i class="bi bi-bag ad-icon"></i><small>Total orders</small><h3>{{ orders_count }}</h3><div class="ad-note"><i class="bi bi-receipt"></i> All time</div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="ad-kpi ad-purple"><i class="bi bi-people ad-icon"></i><small>Total customers</small><h3>{{ customers_count }}</h3><div class="ad-note"><i class="bi bi-person-check"></i> Registered accounts</div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="ad-kpi ad-orange"><i class="bi bi-box-seam ad-icon"></i><small>Total products</small><h3>{{ products_count }}</h3><div class="ad-note"><i class="bi bi-chat"></i> {{ messages }} unread messages</div></div>
+  </div>
 </div>
-<div class="row g-3 mt-3">
-  <div class="col-lg-7"><div class="card stat-card p-3"><h5>Recent orders</h5>{% for order in orders %}<div class="d-flex justify-content-between border-bottom py-2"><span>#{{ order.id }} — {{ order.user.username }}</span><strong>RWF {{ order.total|floatformat:0 }}</strong><span class="badge bg-primary">{{ order.status }}</span></div>{% endfor %}</div></div>
-  <div class="col-lg-5"><div class="card stat-card p-3"><h5>Low stock</h5>{% for product in low_stock %}<div class="d-flex justify-content-between border-bottom py-2"><span>{{ product.name }}</span><strong class="text-danger">{{ product.stock }}</strong></div>{% empty %}<p class="text-muted">Stock levels are healthy.</p>{% endfor %}</div></div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-8">
+    <div class="ad-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="mb-0"><i class="bi bi-bar-chart-line text-primary"></i> Sales overview</h5>
+        <span class="small text-muted">Last 6 months</span>
+      </div>
+      <div class="ad-chart-wrap"><canvas id="salesChart" aria-label="Sales for the last six months" role="img"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="ad-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="mb-0"><i class="bi bi-bag-check text-primary"></i> Recent orders</h5>
+        <a class="ad-link" href="{% url 'admin_orders' %}">View all</a>
+      </div>
+      {% for order in orders %}
+      <div class="ad-row">
+        <div>
+          <strong>#{{ order.id }}</strong> <span class="text-muted small">{{ order.user.first_name|default:order.user.username }}</span>
+          <div class="small text-muted">{{ order.created_at|date:"d M Y, H:i" }}</div>
+        </div>
+        <div class="text-end">
+          <div class="fw-bold">RWF {{ order.total|floatformat:0 }}</div>
+          {% if order.payment_status == 'paid' %}<span class="ad-badge ad-ok">Paid</span>{% elif order.payment_status == 'failed' %}<span class="ad-badge ad-bad">Failed</span>{% else %}<span class="ad-badge ad-warn">Pending</span>{% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <p class="text-muted mb-0">No orders yet.</p>
+      {% endfor %}
+    </div>
+  </div>
 </div>
-<div class="card stat-card p-3 mt-3">
-  <div class="d-flex justify-content-between align-items-start mb-2"><div><h5 class="mb-1">AERIAL ELECTRONICS Location</h5><p class="text-muted mb-0"><i class="bi bi-building"></i> Under the Makuza Building<br><i class="bi bi-geo-alt"></i> KN 74 St, Kigali, Rwanda</p></div><a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Makuza%20Peace%20Plaza%2C%20KN%2074%20St%2C%20Kigali%2C%20Rwanda">Open in Google Maps</a></div>
-  <iframe class="location-map" title="AERIAL ELECTRONICS location under Makuza Building" src="https://maps.google.com/maps?q=Makuza+Peace+Plaza,+KN+74+St,+Kigali,+Rwanda&t=&z=15&ie=UTF8&iwloc=&output=embed" loading="lazy"></iframe>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-4">
+    <div class="ad-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="mb-0"><i class="bi bi-trophy text-warning"></i> Top products</h5>
+        <a class="ad-link" href="{% url 'admin_inventory' %}">View all</a>
+      </div>
+      {% for item in top_products %}
+      <div class="ad-row d-block">
+        <div class="d-flex justify-content-between"><span>{{ item.product__name }}</span><strong>{{ item.sold }} sold</strong></div>
+        <div class="ad-bar"><span style="width: {% widthratio item.sold top_products.0.sold 100 %}%"></span></div>
+      </div>
+      {% empty %}
+      <p class="text-muted mb-0">Sales will appear here after the first paid order.</p>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="ad-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="mb-0"><i class="bi bi-boxes text-primary"></i> Stock status</h5>
+        <a class="ad-link" href="{% url 'admin_inventory' %}">View all</a>
+      </div>
+      {% for product in stock_items %}
+      <div class="ad-row">
+        <span>{{ product.name }}</span>
+        <div class="text-end">
+          {% if product.stock == 0 %}<span class="ad-badge ad-bad">Out of stock</span>
+          {% elif product.stock <= 5 %}<span class="ad-badge ad-warn">Low stock</span>
+          {% else %}<span class="ad-badge ad-ok">In stock</span>{% endif %}
+          <div class="small text-muted">{{ product.stock }} units</div>
+        </div>
+      </div>
+      {% empty %}
+      <p class="text-muted mb-0">No products yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="ad-promo">
+      <small class="opacity-75">AERIAL ELECTRONICS</small>
+      <h4 class="mt-1">Grow your business with AERIAL ELECTRONICS</h4>
+      <p class="mb-0 opacity-75">Quality products. Better service.</p>
+      <a class="ad-yellow" href="{% url 'admin_promotions' %}">Manage promotions <i class="bi bi-arrow-right"></i></a>
+    </div>
+  </div>
 </div>
+
+<div class="card border-0 mt-3" style="border-radius:14px;box-shadow:0 6px 20px rgba(25,55,95,.08)">
+  <div class="card-body p-4">
+    <div class="d-flex justify-content-between align-items-start mb-2"><div><h5 class="mb-1">AERIAL ELECTRONICS location</h5><p class="text-muted mb-0"><i class="bi bi-building"></i> Under the Makuza Building<br><i class="bi bi-geo-alt"></i> KN 74 St, Kigali, Rwanda</p></div><a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Makuza%20Peace%20Plaza%2C%20KN%2074%20St%2C%20Kigali%2C%20Rwanda">Open in Google Maps</a></div>
+    <iframe class="location-map" title="AERIAL ELECTRONICS location under Makuza Building" src="https://maps.google.com/maps?q=Makuza+Peace+Plaza,+KN+74+St,+Kigali,+Rwanda&t=&z=15&ie=UTF8&iwloc=&output=embed" loading="lazy"></iframe>
+  </div>
+</div>
+
+{{ sales_labels|json_script:"sales-labels" }}
+{{ sales_values|json_script:"sales-values" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const canvas = document.getElementById('salesChart');
+  if (!canvas || !window.Chart) return;
+  const labels = JSON.parse(document.getElementById('sales-labels').textContent);
+  const values = JSON.parse(document.getElementById('sales-values').textContent);
+  new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Sales (RWF)',
+        data: values,
+        borderColor: '#2563eb',
+        backgroundColor: 'rgba(37,99,235,.12)',
+        fill: true,
+        tension: .4,
+        pointRadius: 4,
+        pointBackgroundColor: '#2563eb'
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => Number(v).toLocaleString() } } }
+    }
+  });
+})();
+</script>
 {% endblock %}
