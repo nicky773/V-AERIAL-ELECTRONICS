@@ -54,7 +54,7 @@ def dashboard(request):
         'low_stock': Product.objects.filter(stock__lte=5).order_by('stock')[:10],
         'stock_items': Product.objects.order_by('stock', 'name')[:5],
         'orders': Order.objects.select_related('user').order_by('-created_at')[:6],
-        'messages': CustomerMessage.objects.filter(replied=False).count(),
+        'unread_messages': CustomerMessage.objects.filter(replied=False).count(),
         'top_products': OrderItem.objects.values('product__name').annotate(sold=Sum('quantity')).order_by('-sold')[:4],
         'sales_labels': sales_labels,
         'sales_values': sales_values,
@@ -123,7 +123,17 @@ def inventory(request):
                 suffix += 1
             Product.objects.create(category_id=request.POST['category'], name=name, slug=slug, description=request.POST['description'], price=request.POST['price'], stock=request.POST['stock'], image_url=request.POST.get('image_url', ''), featured=request.POST.get('featured') == 'on', **({'image': request.FILES['image']} if 'image' in request.FILES else {}))
         return redirect('admin_inventory')
-    return render(request, 'dashboard/inventory.html', {'products': Product.objects.select_related('category').all(), 'categories': Category.objects.all()})
+    products = Product.objects.select_related('category').all()
+    return render(request, 'dashboard/inventory.html', {
+        'products': products,
+        'categories': Category.objects.all(),
+        'stats': {
+            'total': products.count(),
+            'in_stock': products.filter(stock__gt=5).count(),
+            'low': products.filter(stock__gt=0, stock__lte=5).count(),
+            'out': products.filter(stock__lte=0).count(),
+        },
+    })
 
 
 @staff_member_required
@@ -174,7 +184,16 @@ def orders(request):
             from payments.views import mark_payment_paid
             mark_payment_paid(order.payment)
         return redirect('admin_orders')
-    return render(request, 'dashboard/orders.html', {'orders': Order.objects.select_related('user').prefetch_related('items__product').order_by('-created_at')})
+    all_orders = Order.objects.all()
+    return render(request, 'dashboard/orders.html', {
+        'orders': Order.objects.select_related('user').prefetch_related('items__product').order_by('-created_at'),
+        'order_stats': {
+            'total': all_orders.count(),
+            'pending': all_orders.filter(status='pending').count(),
+            'unpaid': all_orders.exclude(payment_status='paid').exclude(status='cancelled').count(),
+            'delivered': all_orders.filter(status='delivered').count(),
+        },
+    })
 
 
 @staff_member_required
@@ -243,7 +262,7 @@ def messages(request):
         message.save(update_fields=['reply', 'replied'])
         django_messages.success(request, f'Reply sent to {message.email}.')
         return redirect('admin_messages')
-    return render(request, 'dashboard/messages.html', {'messages': CustomerMessage.objects.order_by('-created_at')})
+    return render(request, 'dashboard/messages.html', {'customer_messages': CustomerMessage.objects.order_by('-created_at')})
 
 
 @staff_member_required
@@ -269,7 +288,12 @@ def promotions(request):
 
 @staff_member_required
 def invoices(request):
-    return render(request, 'dashboard/invoices.html', {'orders': Order.objects.filter(invoice__isnull=False).select_related('invoice', 'user')})
+    issued = Order.objects.filter(invoice__isnull=False).select_related('invoice', 'user')
+    return render(request, 'dashboard/invoices.html', {
+        'orders': issued,
+        'invoice_count': issued.count(),
+        'invoice_total': issued.aggregate(total=Sum('total'))['total'] or 0,
+    })
 
 
 @staff_member_required

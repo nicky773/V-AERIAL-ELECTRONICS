@@ -40,10 +40,6 @@
   </div>
 </div>
 
-{% for message in messages %}
-<div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags %}{{ message.tags }}{% else %}info{% endif %} py-2">{{ message }}</div>
-{% endfor %}
-
 <div class="row g-3">
   <div class="col-6 col-xl-3"><div class="pa-kpi pa-green"><i class="bi bi-cash-coin pa-icon"></i><small>Collected</small><h3>RWF {{ paid_total|intcomma }}</h3><p>{{ paid_count|intcomma }} paid orders</p></div></div>
   <div class="col-6 col-xl-3"><div class="pa-kpi pa-blue"><i class="bi bi-hourglass-split pa-icon"></i><small>Awaiting payment</small><h3>RWF {{ pending_total|intcomma }}</h3><p>{{ pending_count|intcomma }} pending orders</p></div></div>

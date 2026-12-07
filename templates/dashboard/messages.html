@@ -1,30 +1,37 @@
 {% extends 'dashboard/base.html' %}
 {% block title %}Messages{% endblock %}
 {% block content %}
-<h2>Messages</h2>
-<p class="text-muted">Replies are emailed to the customer when you send them.</p>
+<div class="ad-head">
+  <i class="bi bi-chat-dots"></i>
+  <div>
+    <h2>Messages</h2>
+    <p>Customer messages. Replies are emailed to the customer when you send them.</p>
+  </div>
+</div>
 
-{% for message in messages %}
-<div class="card stat-card p-3 mt-3">
+{% for item in customer_messages %}
+<div class="ad-card">
   <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-    <h5 class="mb-0">{{ message.subject }}</h5>
+    <div>
+      <h5 class="ad-card-title">{{ item.subject }}</h5>
+      <div class="ad-muted">{{ item.name }} &middot; {{ item.email }}</div>
+    </div>
     <div class="d-flex align-items-center gap-2">
-      {% if message.replied %}<span class="badge bg-success">Reply sent</span>{% else %}<span class="badge bg-warning text-dark">Not replied</span>{% endif %}
-      <small class="text-muted">{{ message.created_at|date:'d M Y H:i' }}</small>
+      {% if item.replied %}<span class="ad-pill green">Reply sent</span>{% else %}<span class="ad-pill blue">Not replied</span>{% endif %}
+      <span class="ad-muted">{{ item.created_at|date:'d M Y H:i' }}</span>
     </div>
   </div>
-  <p class="mb-1 mt-2 text-muted">{{ message.name }} &middot; {{ message.email }}</p>
-  <p class="mb-3">{{ message.message|linebreaksbr }}</p>
+  <p class="mt-3 mb-3">{{ item.message|linebreaksbr }}</p>
 
   <form method="post">
     {% csrf_token %}
-    <input type="hidden" name="message_id" value="{{ message.id }}">
-    <label class="form-label" for="reply-{{ message.id }}">Your reply</label>
-    <textarea id="reply-{{ message.id }}" name="reply" class="form-control mb-2" rows="3" placeholder="Write your reply to the customer">{{ message.reply }}</textarea>
-    <button class="btn btn-primary" type="submit">{% if message.replied %}Send reply again{% else %}Send reply by email{% endif %}</button>
+    <input type="hidden" name="message_id" value="{{ item.id }}">
+    <label class="ad-label" for="reply-{{ item.id }}">Your reply</label>
+    <textarea id="reply-{{ item.id }}" name="reply" class="form-control mb-3" rows="3" placeholder="Write your reply to the customer">{{ item.reply }}</textarea>
+    <button class="btn ad-btn ad-btn-green" type="submit">{% if item.replied %}Send reply again{% else %}Send reply by email{% endif %}</button>
   </form>
 </div>
 {% empty %}
-<div class="alert alert-light mt-3">No messages yet.</div>
+<div class="ad-card ad-empty">No messages yet.</div>
 {% endfor %}
 {% endblock %}

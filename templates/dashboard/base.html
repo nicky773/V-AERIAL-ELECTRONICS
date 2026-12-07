@@ -55,6 +55,54 @@
     .admin-user small { display: block; color: #64748b; line-height: 1; }
     .admin-content { padding: 24px; }
 
+    /* Shared page styles for admin pages: blue and green cards, tables, pills and buttons. */
+    .ad-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+    .ad-head > i { font-size: 2rem; color: #2563eb; }
+    .ad-head h2 { font-weight: 700; margin: 0; }
+    .ad-head p { margin: 0; color: #64748b; }
+    .ad-card { background: #fff; border: 0; border-radius: 14px; box-shadow: 0 6px 20px rgba(25,55,95,.08); padding: 20px; margin-bottom: 20px; }
+    .ad-card-title { font-weight: 700; margin: 0 0 4px; }
+    .ad-card-sub { color: #64748b; font-size: .9rem; margin: 0 0 14px; }
+    .ad-muted { color: #64748b; font-size: .85rem; }
+    .ad-label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 4px; }
+    .ad-kpi { border: 0; border-radius: 14px; color: #fff; padding: 18px 20px; min-height: 112px; position: relative; overflow: hidden; }
+    .ad-kpi small { opacity: .9; font-size: .9rem; }
+    .ad-kpi h3 { font-weight: 700; margin: 4px 0 0; }
+    .ad-kpi p { margin: 4px 0 0; opacity: .85; font-size: .85rem; }
+    .ad-kpi > i { position: absolute; right: 18px; top: 18px; font-size: 2.4rem; opacity: .3; }
+    .ad-blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+    .ad-green { background: linear-gradient(135deg, #16a34a, #15803d); }
+    .ad-sky { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+    .ad-teal { background: linear-gradient(135deg, #10b981, #059669); }
+    .ad-table thead th { background: linear-gradient(90deg, #2563eb, #1d4ed8); color: #fff; font-weight: 600; border: 0; white-space: nowrap; }
+    .ad-table thead th:first-child { border-radius: 10px 0 0 10px; }
+    .ad-table thead th:last-child { border-radius: 0 10px 10px 0; }
+    .ad-table td { vertical-align: middle; border-color: #eef2f7; }
+    .ad-table tr.collapse > td { background: #f5f9ff; }
+    .ad-pill { display: inline-block; font-size: .75rem; font-weight: 600; padding: 4px 11px; border-radius: 999px; white-space: nowrap; }
+    .ad-pill.green { background: #dcfce7; color: #166534; }
+    .ad-pill.blue { background: #dbeafe; color: #1e40af; }
+    .ad-pill.grey { background: #e2e8f0; color: #334155; }
+    .ad-btn { font-weight: 600; border: 0; }
+    .ad-btn-blue { background: #2563eb; color: #fff; }
+    .ad-btn-blue:hover { background: #1d4ed8; color: #fff; }
+    .ad-btn-green { background: #16a34a; color: #fff; }
+    .ad-btn-green:hover { background: #15803d; color: #fff; }
+    .ad-btn-outline { background: #fff; color: #2563eb; border: 1px solid #2563eb; }
+    .ad-btn-outline:hover { background: #2563eb; color: #fff; }
+    .ad-btn-danger { background: #fff; color: #dc2626; border: 1px solid #fca5a5; }
+    .ad-btn-danger:hover { background: #dc2626; color: #fff; }
+    .ad-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; }
+    .ad-icon-thumb { width: 44px; height: 44px; border-radius: 10px; background: #eaf2ff; color: #2563eb; display: inline-grid; place-items: center; font-size: 1.2rem; }
+    .ad-empty { text-align: center; color: #64748b; padding: 28px 0; }
+    html[data-theme="dark"] .ad-card { background: #111c2e; color: #e5edf7; }
+    html[data-theme="dark"] .ad-head p, html[data-theme="dark"] .ad-muted, html[data-theme="dark"] .ad-card-sub, html[data-theme="dark"] .ad-empty { color: #94a3b8; }
+    html[data-theme="dark"] .ad-table td { border-color: #223451; }
+    html[data-theme="dark"] .ad-table tr.collapse > td { background: #0f1a2d; }
+    html[data-theme="dark"] .ad-pill.grey { background: #223451; color: #e5edf7; }
+    html[data-theme="dark"] .ad-icon-thumb { background: #1b2a44; color: #7fb0ff; }
+    html[data-theme="dark"] .ad-btn-outline, html[data-theme="dark"] .ad-btn-danger { background: transparent; }
+
     /* Dark mode */
     html[data-theme="dark"] body { background: #0b1220; }
     html[data-theme="dark"] .admin-topbar { background: #0f1a2d; border-color: #22324d; }
@@ -125,6 +173,7 @@
       </a>
     </header>
     <main class="admin-content">
+      {% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags %}{{ message.tags }}{% else %}info{% endif %} py-2 mb-3">{{ message }}</div>{% endfor %}
       {% block content %}{% endblock %}
     </main>
   </div>

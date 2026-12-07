@@ -433,7 +433,7 @@ def _handle_profile(request, base_template, redirect_name):
             return redirect(redirect_name)
     else:
         form = ProfileForm(initial={'full_name': request.user.get_full_name()})
-    return render(request, 'accounts/profile.html', {
+    return render(request, 'accounts/profile.html' if base_template == 'base.html' else 'dashboard/profile.html', {
         'form': form,
         'profile': profile,
         'base_template': base_template,

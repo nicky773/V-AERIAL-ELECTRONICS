@@ -1,0 +1,78 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<style>
+  .ad-avatar { width: 128px; height: 128px; border-radius: 50%; margin: 0 auto 16px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(135deg, #2563eb, #16a34a); color: #fff; font-size: 2.8rem; font-weight: 700; }
+  .ad-avatar img { width: 100%; height: 100%; object-fit: cover; }
+</style>
+
+<div class="ad-head">
+  <i class="bi bi-person-circle"></i>
+  <div>
+    <h2>My profile</h2>
+    <p>{{ user.email }}</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <section class="ad-card text-center h-100 mb-0">
+      <div class="ad-avatar" id="profileAvatarFrame">
+        {% if profile.photo %}
+          <img id="profileAvatarImage" src="{{ profile.photo.url }}" alt="Your profile photo">
+        {% else %}
+          <span id="profileAvatarInitial" aria-hidden="true">{{ user.first_name|default:user.email|slice:":1"|upper }}</span>
+        {% endif %}
+      </div>
+      <p class="ad-muted mb-3">JPG, PNG or WebP, up to 2 MB.</p>
+      {% if profile.photo %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="remove_photo">
+          <button class="btn ad-btn ad-btn-danger w-100" type="submit">Remove photo</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col-lg-8">
+    <section class="ad-card mb-0">
+      <h5 class="ad-card-title">Your details</h5>
+      <p class="ad-card-sub">Your name is shown in the admin top bar.</p>
+      <form method="post" enctype="multipart/form-data" data-loading-form>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+        <label class="ad-label" for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>
+        <input id="{{ form.full_name.id_for_label }}" name="{{ form.full_name.html_name }}" value="{{ form.full_name.value|default:'' }}" maxlength="150" class="form-control mb-1" required>
+        {% for error in form.full_name.errors %}<div class="text-danger small mb-2">{{ error }}</div>{% endfor %}
+        <div class="mb-3"></div>
+
+        <label class="ad-label" for="{{ form.photo.id_for_label }}">{{ form.photo.label }}</label>
+        <input id="{{ form.photo.id_for_label }}" type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control mb-1" data-photo-input>
+        {% for error in form.photo.errors %}<div class="text-danger small mb-2">{{ error }}</div>{% endfor %}
+        <div class="mb-4"></div>
+
+        <button class="btn ad-btn ad-btn-blue" type="submit"><span class="button-label">Save profile</span><span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span></button>
+      </form>
+    </section>
+  </div>
+</div>
+<script>
+(() => {
+  // Show the chosen photo immediately, before it is saved.
+  const input = document.querySelector('[data-photo-input]');
+  const frame = document.getElementById('profileAvatarFrame');
+  input?.addEventListener('change', () => {
+    const file = input.files && input.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    const url = URL.createObjectURL(file);
+    frame.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = 'Photo preview';
+    frame.appendChild(img);
+  });
+})();
+</script>
+{% endblock %}
