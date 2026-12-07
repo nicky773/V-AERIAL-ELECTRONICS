@@ -81,10 +81,12 @@
       <a href="{% url 'admin_inventory' %}" class="{% if request.resolver_match.url_name == 'admin_inventory' %}active{% endif %}"><i class="bi bi-box-seam"></i> Products</a>
       <a href="{% url 'admin_categories' %}" class="{% if request.resolver_match.url_name == 'admin_categories' %}active{% endif %}"><i class="bi bi-grid-3x3-gap"></i> Categories</a>
       <a href="{% url 'admin_orders' %}" class="{% if request.resolver_match.url_name == 'admin_orders' %}active{% endif %}"><i class="bi bi-bag-check"></i> Orders{% if admin_nav.pending_orders %}<span class="count">{{ admin_nav.pending_orders }}</span>{% endif %}</a>
+      <a href="{% url 'admin_payments' %}" class="{% if request.resolver_match.url_name == 'admin_payments' %}active{% endif %}"><i class="bi bi-credit-card"></i> Payments</a>
       <a href="{% url 'admin_invoices' %}" class="{% if request.resolver_match.url_name == 'admin_invoices' or request.resolver_match.url_name == 'admin_invoice_detail' %}active{% endif %}"><i class="bi bi-receipt"></i> Invoices</a>
       <a href="{% url 'admin_customers' %}" class="{% if request.resolver_match.url_name == 'admin_customers' %}active{% endif %}"><i class="bi bi-people"></i> Customers</a>
       <a href="{% url 'admin_messages' %}" class="{% if request.resolver_match.url_name == 'admin_messages' %}active{% endif %}"><i class="bi bi-chat-dots"></i> Messages{% if admin_nav.unread_messages %}<span class="count">{{ admin_nav.unread_messages }}</span>{% endif %}</a>
       <a href="{% url 'admin_promotions' %}" class="{% if request.resolver_match.url_name == 'admin_promotions' %}active{% endif %}"><i class="bi bi-tag"></i> Promotions</a>
+      <a href="{% url 'admin_reports' %}" class="{% if request.resolver_match.url_name == 'admin_reports' %}active{% endif %}"><i class="bi bi-bar-chart-line"></i> Reports</a>
       <div class="group">Settings</div>
       <a href="{% url 'admin_website' %}" class="{% if request.resolver_match.url_name == 'admin_website' %}active{% endif %}"><i class="bi bi-pencil-square"></i> Website editor</a>
       <a href="{% url 'passkey_register' %}" class="{% if request.resolver_match.url_name == 'passkey_register' %}active{% endif %}"><i class="bi bi-fingerprint"></i> Face / Fingerprint</a>

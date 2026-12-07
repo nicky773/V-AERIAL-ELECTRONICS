@@ -6,8 +6,9 @@ import logging
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
-from django.db.models import Sum
+from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
 from django.db.models.functions import TruncMonth
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.text import slugify
@@ -20,11 +21,8 @@ from orders.views import generate_invoice_qr
 logger = logging.getLogger(__name__)
 
 
-@staff_member_required
-def dashboard(request):
-    paid_orders = Order.objects.filter(payment_status='paid')
-
-    # Last six calendar months, oldest first, with paid sales for each month.
+def six_month_sales(paid_orders):
+    """Labels and paid-sales totals for the last six calendar months, oldest first."""
     today = timezone.localdate()
     year, month = today.year, today.month
     months = []
@@ -38,6 +36,15 @@ def dashboard(request):
         (row['month'].year, row['month'].month): row['total']
         for row in paid_orders.annotate(month=TruncMonth('created_at')).values('month').annotate(total=Sum('total'))
     }
+    labels = [f'{datetime.date(y, m, 1):%b}' for y, m in months]
+    values = [float(monthly_totals.get((y, m), 0)) for y, m in months]
+    return labels, values
+
+
+@staff_member_required
+def dashboard(request):
+    paid_orders = Order.objects.filter(payment_status='paid')
+    sales_labels, sales_values = six_month_sales(paid_orders)
 
     return render(request, 'dashboard/dashboard.html', {
         'revenue': paid_orders.aggregate(total=Sum('total'))['total'] or 0,
@@ -49,8 +56,8 @@ def dashboard(request):
         'orders': Order.objects.select_related('user').order_by('-created_at')[:6],
         'messages': CustomerMessage.objects.filter(replied=False).count(),
         'top_products': OrderItem.objects.values('product__name').annotate(sold=Sum('quantity')).order_by('-sold')[:4],
-        'sales_labels': [f'{datetime.date(y, m, 1):%b}' for y, m in months],
-        'sales_values': [float(monthly_totals.get((y, m), 0)) for y, m in months],
+        'sales_labels': sales_labels,
+        'sales_values': sales_values,
     })
 
 
@@ -273,6 +280,101 @@ def invoice_detail(request, order_id):
         'invoice_available': order.payment_status == 'paid',
         'admin_view': True,
         'invoice_qr': generate_invoice_qr(request, order),
+    })
+
+
+@staff_member_required
+def payment_list(request):
+    from payments.views import mark_payment_paid
+
+    if request.method == 'POST':
+        order = get_object_or_404(Order.objects.select_related('payment'), id=request.POST.get('order_id'))
+        if hasattr(order, 'payment'):
+            mark_payment_paid(order.payment)
+            django_messages.success(request, f'Payment confirmed for order #{order.id}. Invoice emailed to the customer.')
+        else:
+            django_messages.error(request, f'Order #{order.id} has no payment record.')
+        return redirect('admin_payments')
+
+    query = request.GET.get('q', '').strip()
+    status = request.GET.get('status', 'all')
+
+    rows = Order.objects.select_related('user', 'payment')
+    if query:
+        search = (
+            Q(customer_name__icontains=query)
+            | Q(payer_name__icontains=query)
+            | Q(phone__icontains=query)
+            | Q(user__first_name__icontains=query)
+            | Q(user__username__icontains=query)
+            | Q(user__email__icontains=query)
+            | Q(payment__reference__icontains=query)
+            | Q(payment__phone__icontains=query)
+        )
+        if query.lstrip('#').isdigit():
+            search |= Q(id=int(query.lstrip('#')))
+        rows = rows.filter(search).distinct()
+    if status in ('paid', 'pending', 'failed'):
+        rows = rows.filter(payment_status=status)
+
+    paid = Order.objects.filter(payment_status='paid')
+    pending = Order.objects.filter(payment_status='pending')
+    failed = Order.objects.filter(payment_status='failed')
+    page_obj = Paginator(rows.order_by('-created_at'), 10).get_page(request.GET.get('page'))
+    return render(request, 'dashboard/payments.html', {
+        'orders': page_obj,
+        'page_obj': page_obj,
+        'query': query,
+        'status': status,
+        'all_count': Order.objects.count(),
+        'paid_total': paid.aggregate(total=Sum('total'))['total'] or 0,
+        'paid_count': paid.count(),
+        'pending_total': pending.aggregate(total=Sum('total'))['total'] or 0,
+        'pending_count': pending.count(),
+        'failed_total': failed.aggregate(total=Sum('total'))['total'] or 0,
+        'failed_count': failed.count(),
+    })
+
+
+@staff_member_required
+def reports(request):
+    paid_orders = Order.objects.filter(payment_status='paid')
+    paid_items = OrderItem.objects.filter(order__payment_status='paid')
+
+    revenue = paid_orders.aggregate(total=Sum('total'))['total'] or 0
+    paid_count = paid_orders.count()
+    sales_labels, sales_values = six_month_sales(paid_orders)
+
+    total_orders = Order.objects.count()
+    status_counts = {row['status']: row['count'] for row in Order.objects.values('status').annotate(count=Count('id'))}
+    payment_counts = {row['payment_status']: row['count'] for row in Order.objects.values('payment_status').annotate(count=Count('id'))}
+
+    def share(counts, choices):
+        rows = []
+        for code, label in choices:
+            count = counts.get(code, 0)
+            rows.append({'label': label, 'count': count, 'percent': round(count * 100 / total_orders) if total_orders else 0})
+        return rows
+
+    line_total = ExpressionWrapper(F('price') * F('quantity'), output_field=DecimalField(max_digits=14, decimal_places=0))
+    top_products = list(
+        paid_items.values('product__name')
+        .annotate(sold=Sum('quantity'), revenue=Sum(line_total))
+        .order_by('-revenue')[:5]
+    )
+
+    return render(request, 'dashboard/reports.html', {
+        'revenue': revenue,
+        'paid_count': paid_count,
+        'total_orders': total_orders,
+        'average_order': round(revenue / paid_count) if paid_count else 0,
+        'units_sold': paid_items.aggregate(units=Sum('quantity'))['units'] or 0,
+        'sales_labels': sales_labels,
+        'sales_values': sales_values,
+        'status_rows': share(status_counts, Order.STATUS_CHOICES),
+        'payment_rows': share(payment_counts, Order.PAYMENT_CHOICES),
+        'top_products': top_products,
+        'top_revenue': top_products[0]['revenue'] if top_products else 0,
     })
 
 

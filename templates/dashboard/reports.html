@@ -1,0 +1,128 @@
+{% extends 'dashboard/base.html' %}
+{% load humanize %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<style>
+  .rp-kpi { border: 0; border-radius: 14px; color: #fff; padding: 18px 20px; min-height: 112px; position: relative; overflow: hidden; }
+  .rp-kpi small { opacity: .9; font-size: .9rem; }
+  .rp-kpi h3 { font-weight: 700; margin: 4px 0 0; }
+  .rp-kpi p { margin: 4px 0 0; opacity: .85; font-size: .85rem; }
+  .rp-kpi .rp-icon { position: absolute; right: 18px; top: 18px; font-size: 2.4rem; opacity: .3; }
+  .rp-blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+  .rp-green { background: linear-gradient(135deg, #16a34a, #15803d); }
+  .rp-sky { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+  .rp-teal { background: linear-gradient(135deg, #10b981, #059669); }
+  .rp-card { border: 0; border-radius: 14px; box-shadow: 0 6px 20px rgba(25,55,95,.08); background: #fff; }
+  .rp-chart { position: relative; height: 300px; }
+  .rp-bar { height: 8px; border-radius: 999px; background: #e6ecf5; overflow: hidden; }
+  .rp-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563eb, #16a34a); }
+  .rp-table thead th { background: linear-gradient(90deg, #2563eb, #1d4ed8); color: #fff; font-weight: 600; border: 0; white-space: nowrap; }
+  .rp-table thead th:first-child { border-radius: 10px 0 0 10px; }
+  .rp-table thead th:last-child { border-radius: 0 10px 10px 0; }
+  .rp-table td { vertical-align: middle; border-color: #eef2f7; }
+  html[data-theme="dark"] .rp-card { background: #111c2e; color: #e5edf7; }
+  html[data-theme="dark"] .rp-bar { background: #223451; }
+  html[data-theme="dark"] .rp-table td { border-color: #223451; }
+</style>
+
+<div class="d-flex align-items-center gap-3 mb-4">
+  <i class="bi bi-bar-chart-line fs-2 text-primary"></i>
+  <div>
+    <h2 class="fw-bold mb-0">Reports</h2>
+    <p class="text-muted mb-0">Sales, orders, and product performance</p>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-6 col-xl-3"><div class="rp-kpi rp-blue"><i class="bi bi-cash-stack rp-icon"></i><small>Revenue</small><h3>RWF {{ revenue|intcomma }}</h3><p>From paid orders</p></div></div>
+  <div class="col-6 col-xl-3"><div class="rp-kpi rp-green"><i class="bi bi-bag-check rp-icon"></i><small>Paid orders</small><h3>{{ paid_count|intcomma }}</h3><p>Out of {{ total_orders|intcomma }} orders</p></div></div>
+  <div class="col-6 col-xl-3"><div class="rp-kpi rp-sky"><i class="bi bi-graph-up-arrow rp-icon"></i><small>Average order value</small><h3>RWF {{ average_order|intcomma }}</h3><p>Paid orders only</p></div></div>
+  <div class="col-6 col-xl-3"><div class="rp-kpi rp-teal"><i class="bi bi-box-seam rp-icon"></i><small>Units sold</small><h3>{{ units_sold|intcomma }}</h3><p>From paid orders</p></div></div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-8">
+    <div class="rp-card p-3 p-md-4 h-100">
+      <h5 class="fw-bold mb-0">Monthly paid sales</h5>
+      <small class="text-muted">Last six months</small>
+      <div class="rp-chart mt-3"><canvas id="revenueChart" role="img" aria-label="Paid sales for the last six months"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="rp-card p-3 p-md-4 mb-4">
+      <h6 class="fw-bold mb-3">Order status</h6>
+      {% for row in status_rows %}
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small mb-1"><span>{{ row.label }}</span><span class="fw-semibold">{{ row.count|intcomma }} &middot; {{ row.percent }}%</span></div>
+        <div class="rp-bar"><span style="width: {{ row.percent }}%"></span></div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="rp-card p-3 p-md-4">
+      <h6 class="fw-bold mb-3">Payment status</h6>
+      {% for row in payment_rows %}
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small mb-1"><span>{{ row.label }}</span><span class="fw-semibold">{{ row.count|intcomma }} &middot; {{ row.percent }}%</span></div>
+        <div class="rp-bar"><span style="width: {{ row.percent }}%"></span></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="rp-card p-3 p-md-4 mt-4">
+  <h5 class="fw-bold mb-0">Top products</h5>
+  <small class="text-muted">Ranked by revenue from paid orders</small>
+  <div class="table-responsive mt-3">
+    <table class="table rp-table mb-0">
+      <thead>
+        <tr><th>#</th><th>Product</th><th>Units sold</th><th>Revenue</th><th style="min-width:180px">Share of top product</th></tr>
+      </thead>
+      <tbody>
+      {% for item in top_products %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td><strong>{{ item.product__name }}</strong></td>
+          <td>{{ item.sold|intcomma }}</td>
+          <td>RWF {{ item.revenue|intcomma }}</td>
+          <td><div class="rp-bar"><span style="width: {% widthratio item.revenue top_revenue 100 %}%"></span></div></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No paid sales yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{{ sales_labels|json_script:"sales-labels" }}
+{{ sales_values|json_script:"sales-values" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const canvas = document.getElementById('revenueChart');
+  if (!canvas || !window.Chart) return;
+  const labels = JSON.parse(document.getElementById('sales-labels').textContent);
+  const values = JSON.parse(document.getElementById('sales-values').textContent);
+  new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Paid sales (RWF)',
+        data: values,
+        backgroundColor: '#2563eb',
+        hoverBackgroundColor: '#16a34a',
+        borderRadius: 8,
+        maxBarThickness: 46
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => Number(v).toLocaleString() } } }
+    }
+  });
+})();
+</script>
+{% endblock %}
