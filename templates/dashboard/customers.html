@@ -1,35 +1,120 @@
 {% extends 'dashboard/base.html' %}
 {% block title %}Customers{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <div><h2 class="mb-1">Customers</h2><p class="text-muted mb-0">Search and review registered customer accounts.</p></div>
-</div>
-<div class="card stat-card p-3">
-  <form method="get" class="mb-3">
-    <div class="input-group">
-      <span class="input-group-text"><i class="bi bi-search"></i></span>
-      <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Search by name, email or phone number">
-      <button class="btn btn-primary">Search</button>
-      {% if query %}<a href="{% url 'admin_customers' %}" class="btn btn-outline-secondary">Clear</a>{% endif %}
+<style>
+  .cu-kpi { border: 0; border-radius: 14px; color: #fff; padding: 18px 20px; min-height: 112px; position: relative; overflow: hidden; }
+  .cu-kpi small { opacity: .9; font-size: .9rem; }
+  .cu-kpi h3 { font-weight: 700; margin: 4px 0 0; }
+  .cu-kpi .cu-icon { position: absolute; right: 18px; top: 18px; font-size: 2.4rem; opacity: .3; }
+  .cu-blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+  .cu-green { background: linear-gradient(135deg, #16a34a, #15803d); }
+  .cu-sky { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+  .cu-teal { background: linear-gradient(135deg, #10b981, #059669); }
+  .cu-card { border: 0; border-radius: 14px; box-shadow: 0 6px 20px rgba(25,55,95,.08); background: #fff; }
+  .cu-table thead th { background: linear-gradient(90deg, #2563eb, #1d4ed8); color: #fff; font-weight: 600; border: 0; white-space: nowrap; }
+  .cu-table thead th:first-child { border-radius: 10px 0 0 10px; }
+  .cu-table thead th:last-child { border-radius: 0 10px 10px 0; }
+  .cu-table td { vertical-align: middle; border-color: #eef2f7; }
+  .cu-avatar { width: 38px; height: 38px; border-radius: 50%; color: #fff; display: inline-grid; place-items: center; font-weight: 700; overflow: hidden; flex-shrink: 0; }
+  .cu-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .cu-avatar.blue { background: #2563eb; }
+  .cu-avatar.green { background: #16a34a; }
+  .cu-badge { font-size: .75rem; font-weight: 600; padding: 5px 12px; border-radius: 999px; }
+  .cu-badge.active { background: #dcfce7; color: #166534; }
+  .cu-badge.blocked { background: #dbeafe; color: #1e40af; }
+  .cu-btn-blue { background: #2563eb; color: #fff; border: 0; }
+  .cu-btn-blue:hover { background: #1d4ed8; color: #fff; }
+  .cu-page .page-link { color: #2563eb; }
+  .cu-page .page-item.active .page-link { background: #2563eb; border-color: #2563eb; }
+  html[data-theme="dark"] .cu-card { background: #111c2e; color: #e5edf7; }
+  html[data-theme="dark"] .cu-table td { border-color: #223451; }
+</style>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div class="d-flex align-items-center gap-3">
+    <i class="bi bi-people-fill fs-2 text-primary"></i>
+    <div>
+      <h2 class="fw-bold mb-0">Customers</h2>
+      <p class="text-muted mb-0">Manage your customers and their accounts</p>
     </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-6 col-xl-3"><div class="cu-kpi cu-blue"><i class="bi bi-people cu-icon"></i><small>Total customers</small><h3>{{ total_customers }}</h3></div></div>
+  <div class="col-6 col-xl-3"><div class="cu-kpi cu-green"><i class="bi bi-check-circle cu-icon"></i><small>Active customers</small><h3>{{ active_customers }}</h3></div></div>
+  <div class="col-6 col-xl-3"><div class="cu-kpi cu-sky"><i class="bi bi-person-plus cu-icon"></i><small>New this month</small><h3>{{ new_customers }}</h3></div></div>
+  <div class="col-6 col-xl-3"><div class="cu-kpi cu-teal"><i class="bi bi-chat-dots cu-icon"></i><small>Customer messages</small><h3>{{ customer_messages }}</h3></div></div>
+</div>
+
+<div class="cu-card p-3 p-md-4 mt-4">
+  <form method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-md-5">
+      <div class="input-group">
+        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+        <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Search by name, email, or phone">
+      </div>
+    </div>
+    <div class="col-md-3">
+      <select name="status" class="form-select" aria-label="Filter by status">
+        <option value="all" {% if status == 'all' %}selected{% endif %}>All status</option>
+        <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+        <option value="blocked" {% if status == 'blocked' %}selected{% endif %}>Blocked</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button class="btn cu-btn-blue w-100" type="submit"><i class="bi bi-funnel"></i> Filter</button>
+    </div>
+    {% if query or status != 'all' %}
+    <div class="col-md-2"><a href="{% url 'admin_customers' %}" class="btn btn-outline-secondary w-100">Clear</a></div>
+    {% endif %}
   </form>
+
   <div class="table-responsive">
-    <table class="table align-middle mb-0">
-      <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th><th>Status</th></tr></thead>
+    <table class="table cu-table mb-0">
+      <thead>
+        <tr><th>#</th><th>Customer name</th><th>Email</th><th>Phone</th><th>Total orders</th><th>Joined on</th><th>Status</th></tr>
+      </thead>
       <tbody>
       {% for customer in customers %}
-      <tr>
-        <td><strong>{{ customer.get_full_name|default:customer.username }}</strong></td>
-        <td>{{ customer.email|default:"—" }}</td>
-        <td>{% if customer.phone_credential %}{{ customer.phone_credential.phone }}{% else %}—{% endif %}</td>
-        <td>{{ customer.date_joined|date:'d M Y, H:i' }}</td>
-        <td><span class="badge {% if customer.is_active %}bg-success{% else %}bg-danger{% endif %}">{% if customer.is_active %}Active{% else %}Inactive{% endif %}</span></td>
-      </tr>
+        <tr>
+          <td>{{ page_obj.start_index|add:forloop.counter0 }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <span class="cu-avatar {% if forloop.counter0|divisibleby:2 %}blue{% else %}green{% endif %}">
+                {% if customer.profile.photo %}<img src="{{ customer.profile.photo.url }}" alt="">{% else %}{{ customer.first_name|default:customer.username|slice:":1"|upper }}{% endif %}
+              </span>
+              <strong>{{ customer.get_full_name|default:customer.username }}</strong>
+            </div>
+          </td>
+          <td>{{ customer.email|default:"—" }}</td>
+          <td>{% if customer.phone_credential %}{{ customer.phone_credential.phone }}{% else %}—{% endif %}</td>
+          <td>{{ customer.order_count }}</td>
+          <td>{{ customer.date_joined|date:'d M Y' }}</td>
+          <td>{% if customer.is_active %}<span class="cu-badge active">Active</span>{% else %}<span class="cu-badge blocked">Blocked</span>{% endif %}</td>
+        </tr>
       {% empty %}
-      <tr><td colspan="5" class="text-center text-muted py-4">No customers match the search.</td></tr>
+        <tr><td colspan="7" class="text-center text-muted py-4">No customers match these filters.</td></tr>
       {% endfor %}
       </tbody>
     </table>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+    <span class="small text-muted">
+      {% if page_obj.paginator.count %}Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }} customers{% else %}No customers{% endif %}
+    </span>
+    {% if page_obj.has_other_pages %}
+    <nav class="cu-page" aria-label="Customer pages">
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ query|urlencode }}&status={{ status }}&page={{ page_obj.previous_page_number }}">Previous</a></li>{% endif %}
+        {% for num in page_obj.paginator.page_range %}
+          <li class="page-item {% if num == page_obj.number %}active{% endif %}"><a class="page-link" href="?q={{ query|urlencode }}&status={{ status }}&page={{ num }}">{{ num }}</a></li>
+        {% endfor %}
+        {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?q={{ query|urlencode }}&status={{ status }}&page={{ page_obj.next_page_number }}">Next</a></li>{% endif %}
+      </ul>
+    </nav>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

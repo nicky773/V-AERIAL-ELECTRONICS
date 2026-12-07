@@ -172,19 +172,38 @@ def orders(request):
 
 @staff_member_required
 def customers(request):
+    from django.core.paginator import Paginator
+    from django.db.models import Count, Q
+
     query = request.GET.get('q', '').strip()
-    customers = User.objects.filter(is_staff=False).order_by('-date_joined')
+    status = request.GET.get('status', 'all')
+    all_customers = User.objects.filter(is_staff=False)
+
+    customers = all_customers.order_by('-date_joined')
     if query:
-        from django.db.models import Q
         customers = customers.filter(
             Q(first_name__icontains=query)
             | Q(username__icontains=query)
             | Q(email__icontains=query)
             | Q(phone_credential__phone__icontains=query)
         ).distinct()
+    if status == 'active':
+        customers = customers.filter(is_active=True)
+    elif status == 'blocked':
+        customers = customers.filter(is_active=False)
+    customers = customers.annotate(order_count=Count('orders', distinct=True))
+
+    month_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    page_obj = Paginator(customers, 10).get_page(request.GET.get('page'))
     return render(request, 'dashboard/customers.html', {
-        'customers': customers,
+        'customers': page_obj,
+        'page_obj': page_obj,
         'query': query,
+        'status': status,
+        'total_customers': all_customers.count(),
+        'active_customers': all_customers.filter(is_active=True).count(),
+        'new_customers': all_customers.filter(date_joined__gte=month_start).count(),
+        'customer_messages': CustomerMessage.objects.count(),
     })
 
 
