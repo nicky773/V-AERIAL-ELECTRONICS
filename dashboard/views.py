@@ -57,12 +57,14 @@ def dashboard(request):
     all_orders = Order.objects.all()
     customers = User.objects.filter(is_staff=False)
 
-    # Compare this calendar month with the one before it.
+    # Compare this calendar month so far with the same number of days last month,
+    # so a part-finished month is not measured against a full one.
     today = timezone.localdate()
     this_start = today.replace(day=1)
     last_start = (this_start - datetime.timedelta(days=1)).replace(day=1)
+    last_end = min(last_start + datetime.timedelta(days=today.day), this_start)
     this_month = {'created_at__date__gte': this_start}
-    last_month = {'created_at__date__gte': last_start, 'created_at__date__lt': this_start}
+    last_month = {'created_at__date__gte': last_start, 'created_at__date__lt': last_end}
 
     revenue_total = paid_orders.aggregate(total=Sum('total'))['total'] or 0
     paid_count = paid_orders.count()
@@ -76,17 +78,25 @@ def dashboard(request):
     line_total = ExpressionWrapper(F('price') * F('quantity'), output_field=DecimalField(max_digits=14, decimal_places=0))
 
     # Paid sales split by product category (laptops, phones, accessories...), largest first.
-    category_rows = list(
+    # Shares are of all paid sales; categories past the top four are grouped as "Other" so the chart adds up to 100%.
+    category_total = paid_items.aggregate(total=Sum(line_total))['total'] or 0
+    ranked = list(
         paid_items.values('product__category__name', 'product__category__icon')
         .annotate(revenue=Sum(line_total))
-        .order_by('-revenue')[:5]
+        .order_by('-revenue')
     )
-    category_total = sum(row['revenue'] for row in category_rows)
-    palette = ['#2563eb', '#16a34a', '#60a5fa', '#86efac', '#1e3a8a']
+    category_rows = ranked[:4]
+    if len(ranked) > 4:
+        category_rows.append({
+            'product__category__name': 'Other',
+            'product__category__icon': 'grid-3x3-gap',
+            'revenue': sum(row['revenue'] for row in ranked[4:]),
+        })
+    palette = ['#2563eb', '#16a34a', '#60a5fa', '#86efac', '#cbd5e1']
     for index, row in enumerate(category_rows):
         row['name'] = row['product__category__name'] or 'Other'
         row['icon'] = row['product__category__icon'] or 'cpu'
-        row['color'] = palette[index % len(palette)]
+        row['color'] = palette[index]
         row['percent'] = round(row['revenue'] * 100 / category_total) if category_total else 0
 
     # Best-selling products, with their photos for the dashboard cards.
@@ -109,7 +119,7 @@ def dashboard(request):
         'total_customers': customers.count(),
         'customers_change': _change_percent(
             customers.filter(date_joined__date__gte=this_start).count(),
-            customers.filter(date_joined__date__gte=last_start, date_joined__date__lt=this_start).count(),
+            customers.filter(date_joined__date__gte=last_start, date_joined__date__lt=last_end).count(),
         ),
         'orders_total': all_orders.count(),
         'orders_change': _change_percent(all_orders.filter(**this_month).count(), all_orders.filter(**last_month).count()),
@@ -125,6 +135,8 @@ def dashboard(request):
         'top_products': top_rows,
         'top_sold': top_rows[0]['sold'] if top_rows else 0,
         'low_stock': Product.objects.select_related('category').filter(stock__lte=5).order_by('stock', 'name')[:5],
+        'unpaid_orders': all_orders.exclude(payment_status='paid').exclude(status='cancelled').count(),
+        'out_of_stock': Product.objects.filter(stock__lte=0).count(),
         'sales_labels': sales_labels,
         'sales_values': sales_values,
         'last_year_values': last_year_values,

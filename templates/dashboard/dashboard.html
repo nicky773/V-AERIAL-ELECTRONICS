@@ -3,12 +3,13 @@
 {% block title %}Dashboard{% endblock %}
 {% block content %}
 <style>
-  .db-kpi, .db-card { background: #fff; border: 1px solid #eef2f7; border-radius: 16px; box-shadow: 0 2px 10px rgba(15,23,42,.04); height: 100%; }
+  .db-kpi, .db-card { background: #fff; border: 1px solid #eef2f7; border-radius: 16px; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
+  .row > [class*="col"] > .db-kpi, .row > [class*="col"] > .db-card { height: 100%; }
   .db-kpi { padding: 18px 20px; }
   .db-card { padding: 20px; }
   .db-kpi-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .db-kpi-label { color: #64748b; font-size: .92rem; font-weight: 500; }
-  .db-kpi-value { font-size: 1.9rem; font-weight: 700; color: #0f172a; margin-top: 10px; line-height: 1.1; }
+  .db-kpi-value { font-size: clamp(1.1rem, 1.9vw, 1.9rem); font-weight: 700; color: #0f172a; margin-top: 10px; line-height: 1.1; white-space: nowrap; }
   .db-kpi-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .db-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.1rem; flex-shrink: 0; }
   .db-icon.blue { background: #eff6ff; color: #2563eb; }
@@ -33,6 +34,7 @@
   .db-donut-center strong { font-size: 1.8rem; color: #0f172a; line-height: 1; }
   .db-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: .92rem; }
   .db-row:last-child { border-bottom: 0; }
+  .db-row > span:last-child { white-space: nowrap; }
   .db-cat-icon { width: 32px; height: 32px; border-radius: 9px; background: #f1f5f9; display: inline-grid; place-items: center; font-size: 1rem; flex-shrink: 0; }
   .db-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
   .db-item:last-child { border-bottom: 0; }
@@ -50,6 +52,13 @@
   .st-cancelled, .pay-failed, .stock-out { background: #f1f5f9; color: #475569; }
   .db-bar { height: 8px; border-radius: 999px; background: #eef2f7; overflow: hidden; }
   .db-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563eb, #16a34a); }
+  .db-attn-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; background: #fff; border: 1px solid #eef2f7; border-radius: 16px; padding: 12px 16px; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
+  .db-attn-title { font-weight: 700; color: #0f172a; font-size: .95rem; margin-right: auto; }
+  .db-attn-item { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: #f8fafc; color: #475569; text-decoration: none; font-size: .9rem; }
+  .db-attn-item:hover { background: #eff6ff; color: #1d4ed8; }
+  .db-attn-count { min-width: 26px; text-align: center; font-weight: 700; font-size: .8rem; padding: 2px 8px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+  .db-attn-count.warn { background: #fef3c7; color: #92400e; }
+  .db-attn-count.alert { background: #fee2e2; color: #b91c1c; }
   html[data-theme="dark"] .db-kpi, html[data-theme="dark"] .db-card { background: #111c2e; border-color: #223451; color: #e5edf7; }
   html[data-theme="dark"] .db-kpi-value, html[data-theme="dark"] .db-card-title, html[data-theme="dark"] .db-donut-center strong { color: #e5edf7; }
   html[data-theme="dark"] .db-kpi-label, html[data-theme="dark"] .db-card-sub, html[data-theme="dark"] .db-vs { color: #94a3b8; }
@@ -59,6 +68,13 @@
   html[data-theme="dark"] .db-tabs button.active { background: #223451; color: #e5edf7; }
   html[data-theme="dark"] .db-chip, html[data-theme="dark"] .db-change.neutral, html[data-theme="dark"] .db-cat-icon { background: #223451; color: #cbd5e1; }
   html[data-theme="dark"] .db-bar { background: #223451; }
+  html[data-theme="dark"] .db-attn-bar { background: #111c2e; border-color: #223451; }
+  html[data-theme="dark"] .db-attn-title { color: #e5edf7; }
+  html[data-theme="dark"] .db-attn-item { background: #172235; color: #cbd5e1; }
+  html[data-theme="dark"] .db-attn-item:hover { background: #223451; color: #fff; }
+  html[data-theme="dark"] .db-attn-count { background: #223451; color: #e5edf7; }
+  html[data-theme="dark"] .db-attn-count.warn { background: #78350f; color: #fde68a; }
+  html[data-theme="dark"] .db-attn-count.alert { background: #7f1d1d; color: #fecaca; }
 </style>
 
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
@@ -72,33 +88,41 @@
   </div>
 </div>
 
+<div class="db-attn-bar mb-4" aria-label="Things that need attention">
+  <span class="db-attn-title">Needs attention</span>
+  <a class="db-attn-item" href="{% url 'admin_orders' %}"><span class="db-attn-count {% if admin_nav.pending_orders %}warn{% endif %}">{{ admin_nav.pending_orders }}</span> orders to confirm</a>
+  <a class="db-attn-item" href="{% url 'admin_payments' %}"><span class="db-attn-count {% if unpaid_orders %}warn{% endif %}">{{ unpaid_orders }}</span> not paid yet</a>
+  <a class="db-attn-item" href="{% url 'admin_inventory' %}"><span class="db-attn-count {% if out_of_stock %}alert{% endif %}">{{ out_of_stock }}</span> out of stock</a>
+  <a class="db-attn-item" href="{% url 'admin_messages' %}"><span class="db-attn-count {% if admin_nav.unread_messages %}warn{% endif %}">{{ admin_nav.unread_messages }}</span> unread messages</a>
+</div>
+
 <div class="row g-3 mb-4">
   <div class="col-6 col-xl-3">
     <div class="db-kpi">
       <div class="db-kpi-top"><span class="db-kpi-label">Total customers</span><span class="db-icon blue"><i class="bi bi-people"></i></span></div>
       <div class="db-kpi-value">{{ total_customers|intcomma }}</div>
-      <div class="db-kpi-foot">{% include 'dashboard/_change.html' with change=customers_change %}<span class="db-vs">new sign-ups vs last month</span></div>
+      <div class="db-kpi-foot">{% include 'dashboard/_change.html' with change=customers_change %}<span class="db-vs">new sign-ups vs same days last month</span></div>
     </div>
   </div>
   <div class="col-6 col-xl-3">
     <div class="db-kpi">
       <div class="db-kpi-top"><span class="db-kpi-label">Total orders</span><span class="db-icon green"><i class="bi bi-bag-check"></i></span></div>
       <div class="db-kpi-value">{{ orders_total|intcomma }}</div>
-      <div class="db-kpi-foot">{% include 'dashboard/_change.html' with change=orders_change %}<span class="db-vs">vs last month</span></div>
+      <div class="db-kpi-foot">{% include 'dashboard/_change.html' with change=orders_change %}<span class="db-vs">vs same days last month</span></div>
     </div>
   </div>
   <div class="col-6 col-xl-3">
     <div class="db-kpi">
       <div class="db-kpi-top"><span class="db-kpi-label">Paid revenue</span><span class="db-icon blue"><i class="bi bi-cash-stack"></i></span></div>
       <div class="db-kpi-value">RWF {{ revenue_total|intcomma }}</div>
-      <div class="db-kpi-foot">{% include 'dashboard/_change.html' with change=revenue_change %}<span class="db-vs">vs last month</span></div>
+      <div class="db-kpi-foot">{% include 'dashboard/_change.html' with change=revenue_change %}<span class="db-vs">vs same days last month</span></div>
     </div>
   </div>
   <div class="col-6 col-xl-3">
     <div class="db-kpi">
       <div class="db-kpi-top"><span class="db-kpi-label">Average order</span><span class="db-icon green"><i class="bi bi-graph-up-arrow"></i></span></div>
       <div class="db-kpi-value">RWF {{ average_order|intcomma }}</div>
-      <div class="db-kpi-foot">{% include 'dashboard/_change.html' with change=average_change %}<span class="db-vs">vs last month</span></div>
+      <div class="db-kpi-foot">{% include 'dashboard/_change.html' with change=average_change %}<span class="db-vs">vs same days last month</span></div>
     </div>
   </div>
 </div>
@@ -161,7 +185,6 @@
         <button type="button" data-filter="delivered">Delivered</button>
         <button type="button" data-filter="cancelled">Cancelled</button>
       </div>
-      <a class="btn btn-sm ad-btn ad-btn-outline" href="{% url 'admin_orders' %}"><i class="bi bi-funnel"></i> Filter</a>
       <a class="btn btn-sm ad-btn ad-btn-blue" href="{% url 'admin_orders' %}">View all <i class="bi bi-arrow-up-right"></i></a>
     </div>
   </div>
@@ -210,7 +233,7 @@
           <strong>{{ item.product.name }}</strong>
           <div class="db-bar mt-2"><span style="width: {% widthratio item.sold top_sold 100 %}%"></span></div>
         </div>
-        <div class="text-end"><strong>{{ item.sold|intcomma }}</strong><div class="ad-muted">units</div></div>
+        <div class="text-end"><strong>{{ item.sold|intcomma }}</strong><div class="ad-muted">{{ item.sold|pluralize:"unit,units" }}</div></div>
       </div>
       {% empty %}
       <p class="text-muted mb-0">Best sellers appear after the first paid order.</p>
@@ -251,6 +274,17 @@
 <script>
 (function () {
   const read = id => JSON.parse(document.getElementById(id).textContent);
+
+  // Chart text and grid lines follow the admin theme, including when it is switched on the page.
+  const applyChartTheme = () => {
+    if (!window.Chart) return;
+    const dark = document.documentElement.dataset.theme === 'dark';
+    Chart.defaults.color = dark ? '#b7c4d6' : '#64748b';
+    Chart.defaults.borderColor = dark ? 'rgba(148,163,184,.15)' : 'rgba(15,23,42,.06)';
+    ['salesChart', 'categoryChart'].forEach(id => Chart.getChart(id)?.update());
+  };
+  new MutationObserver(applyChartTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  applyChartTheme();
 
   if (window.Chart) {
     const salesCanvas = document.getElementById('salesChart');
