@@ -4,7 +4,7 @@ from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 import requests
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 from store.models import Category, Product
@@ -138,3 +138,19 @@ class AIAssistantTests(TestCase):
 
     def test_empty_question_is_rejected(self):
         self.assertEqual(self.ask('   ').status_code, 400)
+
+    def test_first_time_visitor_can_ask_the_assistant(self):
+        # A visitor with no cookies must get a CSRF token from the page, or the chat gets a 403.
+        self.set_env()
+        visitor = Client(enforce_csrf_checks=True)
+        home = visitor.get(reverse('home'))
+        self.assertIn('csrftoken', home.cookies)
+
+        response = visitor.post(
+            reverse('ai_assistant'),
+            data=json.dumps({'message': 'Hi'}),
+            content_type='application/json',
+            HTTP_X_CSRFTOKEN=home.cookies['csrftoken'].value,
+        )
+
+        self.assertEqual(response.status_code, 200)
