@@ -79,6 +79,13 @@ def _safe_next(request, value):
     return ''
 
 
+def _signed_in_destination(user, next_url=''):
+    """Where a signed-in user belongs: the page they asked for, else the admin dashboard or their account."""
+    if next_url:
+        return next_url
+    return reverse('admin_dashboard') if user.is_staff else reverse('account')
+
+
 def _otp_page_context(request, user):
     purpose = request.session.get('otp_purpose', '')
     email = user.email if user else request.session.get('otp_email', '')
@@ -199,6 +206,9 @@ def register(request):
 
 
 def login_view(request):
+    if request.method == 'GET' and request.user.is_authenticated:
+        # Already signed in: go straight to the page for this account, not the sign-in form.
+        return redirect(_signed_in_destination(request.user, _safe_next(request, request.GET.get('next'))))
     if request.method == 'POST':
         identifier = (request.POST.get('identifier', '') or request.POST.get('email', '')).strip().lower()
         password = request.POST.get('password', '')
@@ -229,7 +239,7 @@ def login_view(request):
                 return redirect('verify_otp')
             except Exception:
                 logger.exception('Could not send the sign-in verification email.')
-                messages.error(request, 'We could not send the verification email. Check your email settings and try again.')
+                messages.error(request, 'We could not send your sign-in code, so you have not been signed in. Wait a minute and try again. If it keeps happening, contact AERIAL ELECTRONICS.')
             else:
                 _set_otp_session(request, user, purpose)
                 request.session['otp_next'] = next_url
@@ -364,6 +374,9 @@ def resend_otp(request):
 def verify_otp(request):
     purpose = request.session.get('otp_purpose')
     if not purpose:
+        if request.user.is_authenticated:
+            return redirect(_signed_in_destination(request.user))
+        messages.info(request, 'Your sign-in session has ended. Please sign in again.')
         return redirect('login')
     user = User.objects.filter(pk=request.session.get('otp_user_id')).first()
     if request.method == 'POST':
@@ -394,11 +407,7 @@ def verify_otp(request):
             _clear_otp_session(request)
             # Remember me keeps the sign-in for two weeks; otherwise it ends when the browser closes.
             request.session.set_expiry(REMEMBER_ME_SECONDS if remember else 0)
-            if next_url:
-                return redirect(next_url)
-            if user.is_staff:
-                return redirect('admin_dashboard')
-            return redirect('account')
+            return redirect(_signed_in_destination(user, next_url))
 
     return render(request, 'accounts/verify_otp.html', _otp_page_context(request, user))
 
