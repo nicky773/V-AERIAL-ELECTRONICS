@@ -29,9 +29,10 @@ body { font-family: Inter, Segoe UI, sans-serif; color: var(--ink); background: 
 .promotion-card { background: linear-gradient(135deg,#ffede1,#fff); border-left: 5px solid #ff7a00; }
 .price { color: var(--aerial); font-weight: 800; }
 .admin-shell { min-height: 100vh; }
-.admin-sidebar { background: #0d1b32; min-height: 100vh; }
-.admin-sidebar a { color: #b9c6d8; text-decoration: none; padding: 12px 16px; border-radius: 8px; display: block; margin-bottom: 4px; }
-.admin-sidebar a:hover, .admin-sidebar a.active { background: #1b365e; color: white; }
+.admin-sidebar { background: #fff; min-height: 100vh; border-right: 1px solid #eef2f7; }
+.admin-sidebar a { color: #475569; text-decoration: none; padding: 12px 16px; border-radius: 8px; display: block; margin-bottom: 4px; }
+.admin-sidebar a:hover { background: #f1f5f9; color: #0f172a; }
+.admin-sidebar a.active { background: #2563eb; color: #fff; }
 .stat-card { border: 0; border-radius: 14px; box-shadow: 0 6px 20px rgba(25,55,95,.08); }
 
 .ai-nav-button { font-weight: 800; box-shadow: 0 6px 18px rgba(18,104,232,.28); }

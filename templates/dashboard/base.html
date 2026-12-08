@@ -11,29 +11,31 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/css/site.css">
   <style>
-    /* Admin layout: dark navy sidebar, white top bar, light content area. */
+    /* Admin layout: white sidebar and top bar, light grey content area. */
     body { background: #f4f7fb; }
     .admin-shell { display: flex; min-height: 100vh; }
     .admin-sidebar {
       width: 250px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto;
-      background: linear-gradient(180deg, #0b2545 0%, #0a1d38 100%); color: #c9d6ea;
+      background: #fff; color: #475569; border-right: 1px solid #eef2f7;
       display: flex; flex-direction: column; padding: 20px 14px;
     }
-    .admin-sidebar .admin-brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 800; text-decoration: none; line-height: 1.1; padding: 4px 8px 18px; }
+    .admin-sidebar .admin-brand { display: flex; align-items: center; gap: 10px; color: #0f172a; font-weight: 800; text-decoration: none; line-height: 1.1; padding: 4px 8px 18px; }
     .admin-sidebar .admin-help .btn { padding: 6px 12px; display: block; }
-    .admin-sidebar .admin-brand i { font-size: 1.9rem; color: #facc15; }
-    .admin-sidebar .admin-brand small { display: block; font-weight: 400; font-size: .7rem; color: #8ea3c2; letter-spacing: .02em; }
+    .admin-sidebar .admin-brand i { font-size: 1.9rem; color: #2563eb; }
+    .admin-sidebar .admin-brand small { display: block; font-weight: 400; font-size: .7rem; color: #94a3b8; letter-spacing: .02em; }
     .admin-nav a {
-      display: flex; align-items: center; gap: 12px; color: #c9d6ea; text-decoration: none;
+      display: flex; align-items: center; gap: 12px; color: #475569; text-decoration: none;
       padding: 11px 14px; border-radius: 10px; margin-bottom: 4px; font-size: .95rem;
     }
     .admin-nav a i { width: 20px; text-align: center; font-size: 1.05rem; }
-    .admin-nav a:hover { background: rgba(255,255,255,.07); color: #fff; }
-    .admin-nav a.active { background: #2563eb; color: #fff; box-shadow: 0 6px 14px rgba(37,99,235,.35); }
+    .admin-nav a:hover { background: #f1f5f9; color: #0f172a; }
+    .admin-nav a.active { background: #2563eb; color: #fff; box-shadow: 0 6px 14px rgba(37,99,235,.25); }
     .admin-nav .count { margin-left: auto; background: #ef4444; color: #fff; font-size: .72rem; font-weight: 700; border-radius: 999px; padding: 2px 7px; }
-    .admin-nav .group { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: #6b82a6; padding: 14px 14px 6px; }
-    .admin-help { margin-top: auto; background: rgba(255,255,255,.06); border-radius: 14px; padding: 16px; text-align: center; color: #fff; }
+    .admin-nav .group { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: #94a3b8; padding: 14px 14px 6px; }
+    .admin-help { margin-top: auto; background: #f5f9ff; border: 1px solid #e6efff; border-radius: 14px; padding: 16px; text-align: center; color: #0f172a; }
     .admin-help .btn { background: #2563eb; color: #fff; border: 0; font-weight: 600; margin-top: 8px; }
+    .admin-help a.btn:hover { background: #1d4ed8; color: #fff; }
+    .admin-sidebar a.admin-brand:hover { background: transparent; }
 
     .admin-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .admin-topbar {
@@ -108,6 +110,15 @@
     html[data-theme="dark"] .admin-topbar { background: #0f1a2d; border-color: #22324d; }
     html[data-theme="dark"] .admin-icon-btn { background: #0f1a2d; border-color: #22324d; color: #e5edf7; }
     html[data-theme="dark"] .admin-user { color: #e5edf7; }
+    html[data-theme="dark"] .admin-sidebar { background: #0f1a2d; border-color: #22324d; color: #c9d6ea; }
+    html[data-theme="dark"] .admin-sidebar .admin-brand { color: #fff; }
+    html[data-theme="dark"] .admin-sidebar .admin-brand small, html[data-theme="dark"] .admin-nav .group { color: #6b82a6; }
+    html[data-theme="dark"] .admin-nav a { color: #c9d6ea; }
+    html[data-theme="dark"] .admin-nav a:hover { background: rgba(255,255,255,.07); color: #fff; }
+    html[data-theme="dark"] .admin-help { background: rgba(255,255,255,.06); border-color: transparent; color: #fff; }
+    html[data-theme="dark"] .admin-sidebar a:hover { background: rgba(255,255,255,.07); color: #fff; }
+    html[data-theme="dark"] .admin-nav a.active:hover { background: #2563eb; color: #fff; }
+    html[data-theme="dark"] .admin-help a.btn:hover { background: #1d4ed8; color: #fff; }
 
     /* Small screens: the sidebar slides in from the left */
     @media (max-width: 991px) {
@@ -144,7 +155,7 @@
     <div class="admin-help">
       <i class="bi bi-headset fs-3"></i>
       <div class="fw-bold mt-1">Need help?</div>
-      <div class="small text-white-50">Contact support</div>
+      <div class="small text-muted">Contact support</div>
       <a class="btn btn-sm w-100" href="tel:{{ site_settings.phone|cut:' ' }}">{{ site_settings.phone }}</a>
     </div>
   </aside>
