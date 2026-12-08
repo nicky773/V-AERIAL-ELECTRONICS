@@ -83,7 +83,7 @@ function googleTranslateElementInit(){new google.translate.TranslateElement({pag
 <script>
 (function(){
   const toggle=document.getElementById('aiToggle'),navToggle=document.getElementById('aiNavToggle'),panel=document.getElementById('aiPanel'),close=document.getElementById('aiClose');
-  const form=document.getElementById('aiForm'),input=document.getElementById('aiInput'),messages=document.getElementById('aiMessages'),language=document.getElementById('aiLanguage');
+  const form=document.getElementById('aiForm'),input=document.getElementById('aiInput'),messages=document.getElementById('aiMessages'),language=document.getElementById('aiLanguage'),aiHistory=[];
   function openPanel(){panel.classList.add('open');input.focus()}
   toggle.addEventListener('click',()=>panel.classList.toggle('open'));
   navToggle.addEventListener('click',openPanel);
@@ -91,7 +91,7 @@ function googleTranslateElementInit(){new google.translate.TranslateElement({pag
   if(window.innerWidth>=992&&sessionStorage.getItem('aerial-ai-opened')!=='true'){openPanel();sessionStorage.setItem('aerial-ai-opened','true')}
   function cookie(name){const match=document.cookie.match(new RegExp('(^| )'+name+'=([^;]+)'));return match?decodeURIComponent(match[2]):''}
   form.addEventListener('submit',async event=>{event.preventDefault();const text=input.value.trim();if(!text)return;messages.insertAdjacentHTML('beforeend','<div class="ai-message ai-user"></div>');messages.lastElementChild.textContent=text;input.value='';messages.insertAdjacentHTML('beforeend','<div class="ai-message ai-bot ai-loading">Thinking...</div>');messages.scrollTop=messages.scrollHeight;
-    try{const response=await fetch('{% url "ai_assistant" %}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':cookie('csrftoken')},body:JSON.stringify({message:text,language:language.value})});const data=await response.json();messages.querySelector('.ai-loading')?.remove();messages.insertAdjacentHTML('beforeend','<div class="ai-message ai-bot"></div>');messages.lastElementChild.textContent=data.answer||data.error||'Sorry, I could not answer that.';}catch(error){messages.querySelector('.ai-loading')?.remove();messages.insertAdjacentHTML('beforeend','<div class="ai-message ai-bot">Connection error. Please try again.</div>');}
+    try{const response=await fetch('{% url "ai_assistant" %}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':cookie('csrftoken')},body:JSON.stringify({message:text,language:language.value,history:aiHistory.slice(-10)})});const data=await response.json();messages.querySelector('.ai-loading')?.remove();messages.insertAdjacentHTML('beforeend','<div class="ai-message ai-bot"></div>');messages.lastElementChild.textContent=data.answer||data.error||'Sorry, I could not answer that.';if(data.answer){aiHistory.push({role:'user',content:text},{role:'assistant',content:data.answer})}}catch(error){messages.querySelector('.ai-loading')?.remove();messages.insertAdjacentHTML('beforeend','<div class="ai-message ai-bot">Connection error. Please try again.</div>');}
     messages.scrollTop=messages.scrollHeight;
   });
   document.querySelectorAll('.aerial-language-select').forEach(select=>{
