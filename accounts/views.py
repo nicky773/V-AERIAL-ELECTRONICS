@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
-from django.db.models import Q
+from django.db.models import Count, Q, Sum
 from fido2.cbor import decode as cbor_decode
 from fido2.cbor import encode as cbor_encode
 from fido2.cose import CoseKey
@@ -31,7 +31,8 @@ from django.contrib.admin.views.decorators import staff_member_required
 
 from .forms import ProfileForm
 from .models import PasskeyCredential, PhoneCredential, UserProfile
-from orders.models import EmailOTP, Order
+from orders.models import EmailOTP, Order, OrderItem
+from store.models import Cart, Product
 from .otp import OTPRateLimitError, issue_email_otp, mask_email, verify_email_otp
 
 logger = logging.getLogger(__name__)
@@ -402,9 +403,41 @@ def verify_otp(request):
     return render(request, 'accounts/verify_otp.html', _otp_page_context(request, user))
 
 
+def _order_progress(order):
+    """Tracker steps for one order, with the step in progress marked; None when the order was cancelled."""
+    if order.status == 'cancelled':
+        return None
+    steps = [
+        {'label': 'Order placed', 'icon': 'bag-check', 'done': True},
+        {'label': 'Payment received', 'icon': 'credit-card', 'done': order.payment_status == 'paid'},
+        {'label': 'Being prepared', 'icon': 'box-seam', 'done': order.status in ('confirmed', 'delivered')},
+        {'label': 'Delivered', 'icon': 'truck', 'done': order.status == 'delivered'},
+    ]
+    current = next((step for step in steps if not step['done']), None)
+    for step in steps:
+        step['current'] = step is current
+    return steps
+
+
 @login_required
 def account(request):
-    return render(request, 'accounts/account.html', {'orders': Order.objects.filter(user=request.user).order_by('-created_at')})
+    own_orders = Order.objects.filter(user=request.user)
+    orders = own_orders.annotate(item_count=Count('items')).order_by('-created_at', '-id')
+    latest_order = orders.first()
+    # Devices are the products in the customer's paid orders.
+    device_products = Product.objects.filter(
+        id__in=OrderItem.objects.filter(order__user=request.user, order__payment_status='paid').values('product_id')
+    )
+    return render(request, 'accounts/account.html', {
+        'orders': orders,
+        'latest_order': latest_order,
+        'latest_steps': _order_progress(latest_order) if latest_order else None,
+        'active_orders': own_orders.filter(status__in=['pending', 'confirmed']).count(),
+        'total_spent': own_orders.filter(payment_status='paid').aggregate(total=Sum('total'))['total'] or 0,
+        'device_count': device_products.count(),
+        'device_products': device_products.order_by('name')[:3],
+        'cart_count': Cart.objects.filter(user=request.user).aggregate(total=Sum('quantity'))['total'] or 0,
+    })
 
 
 def _handle_profile(request, base_template, redirect_name):
