@@ -95,8 +95,10 @@ function googleTranslateElementInit(){new google.translate.TranslateElement({pag
     messages.scrollTop=messages.scrollHeight;
   });
   document.querySelectorAll('.aerial-language-select').forEach(select=>{
-    const savedLanguage=localStorage.getItem('aerial-language') || 'en';
-    select.value=savedLanguage;
+    const translated=document.cookie.match(/(?:^|; )googtrans=\/en\/([a-z]+)/);
+    const savedLanguage=translated?translated[1]:(localStorage.getItem('aerial-language') || 'en');
+    select.value=[...select.options].some(o=>o.value===savedLanguage)?savedLanguage:'en';
+    localStorage.setItem('aerial-language',select.value);
     select.addEventListener('change',()=>{
       const language=select.value;
       localStorage.setItem('aerial-language',language);

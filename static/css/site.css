@@ -9,6 +9,8 @@ body { font-family: Inter, Segoe UI, sans-serif; color: var(--ink); background: 
 .hero { background: linear-gradient(120deg,#07182f 0%,#133f83 65%,#1d73df 100%); color: white; min-height: 430px; }
 .hero-device-card { height: 360px; padding: 14px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); border-radius: 22px; }
 .hero-device-image { width: 100%; height: 310px; object-fit: cover; object-position: center; border-radius: 14px; display: block; }
+/* A logo used in place of the hero photo is shown whole, on white, instead of being cropped. */
+.hero-device-logo { object-fit: contain; background: #fff; padding: 24px; }
 
 .category-card, .product-card { border: 0; border-radius: 16px; box-shadow: 0 8px 28px rgba(25,55,95,.08); transition: .2s; background: white; overflow: hidden; }
 .category-card:hover, .product-card:hover { transform: translateY(-5px); }
