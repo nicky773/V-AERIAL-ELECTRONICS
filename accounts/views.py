@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
-from django.db.models import Q
+from django.db.models import Count, Q, Sum
 from fido2.cbor import decode as cbor_decode
 from fido2.cbor import encode as cbor_encode
 from fido2.cose import CoseKey
@@ -31,7 +31,8 @@ from django.contrib.admin.views.decorators import staff_member_required
 
 from .forms import ProfileForm
 from .models import PasskeyCredential, PhoneCredential, UserProfile
-from orders.models import EmailOTP, Order
+from orders.models import EmailOTP, Order, OrderItem
+from store.models import Cart, Product
 from .otp import OTPRateLimitError, issue_email_otp, mask_email, verify_email_otp
 
 logger = logging.getLogger(__name__)
@@ -76,6 +77,13 @@ def _safe_next(request, value):
     if value and url_has_allowed_host_and_scheme(value, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return value
     return ''
+
+
+def _signed_in_destination(user, next_url=''):
+    """Where a signed-in user belongs: the page they asked for, else the admin dashboard or their account."""
+    if next_url:
+        return next_url
+    return reverse('admin_dashboard') if user.is_staff else reverse('account')
 
 
 def _otp_page_context(request, user):
@@ -198,6 +206,9 @@ def register(request):
 
 
 def login_view(request):
+    if request.method == 'GET' and request.user.is_authenticated:
+        # Already signed in: go straight to the page for this account, not the sign-in form.
+        return redirect(_signed_in_destination(request.user, _safe_next(request, request.GET.get('next'))))
     if request.method == 'POST':
         identifier = (request.POST.get('identifier', '') or request.POST.get('email', '')).strip().lower()
         password = request.POST.get('password', '')
@@ -228,7 +239,7 @@ def login_view(request):
                 return redirect('verify_otp')
             except Exception:
                 logger.exception('Could not send the sign-in verification email.')
-                messages.error(request, 'We could not send the verification email. Check your email settings and try again.')
+                messages.error(request, 'We could not send your sign-in code, so you have not been signed in. Wait a minute and try again. If it keeps happening, contact AERIAL ELECTRONICS.')
             else:
                 _set_otp_session(request, user, purpose)
                 request.session['otp_next'] = next_url
@@ -363,6 +374,9 @@ def resend_otp(request):
 def verify_otp(request):
     purpose = request.session.get('otp_purpose')
     if not purpose:
+        if request.user.is_authenticated:
+            return redirect(_signed_in_destination(request.user))
+        messages.info(request, 'Your sign-in session has ended. Please sign in again.')
         return redirect('login')
     user = User.objects.filter(pk=request.session.get('otp_user_id')).first()
     if request.method == 'POST':
@@ -393,18 +407,46 @@ def verify_otp(request):
             _clear_otp_session(request)
             # Remember me keeps the sign-in for two weeks; otherwise it ends when the browser closes.
             request.session.set_expiry(REMEMBER_ME_SECONDS if remember else 0)
-            if next_url:
-                return redirect(next_url)
-            if user.is_staff:
-                return redirect('admin_dashboard')
-            return redirect('account')
+            return redirect(_signed_in_destination(user, next_url))
 
     return render(request, 'accounts/verify_otp.html', _otp_page_context(request, user))
 
 
+def _order_progress(order):
+    """Tracker steps for one order, with the step in progress marked; None when the order was cancelled."""
+    if order.status == 'cancelled':
+        return None
+    steps = [
+        {'label': 'Order placed', 'icon': 'bag-check', 'done': True},
+        {'label': 'Payment received', 'icon': 'credit-card', 'done': order.payment_status == 'paid'},
+        {'label': 'Being prepared', 'icon': 'box-seam', 'done': order.status in ('confirmed', 'delivered')},
+        {'label': 'Delivered', 'icon': 'truck', 'done': order.status == 'delivered'},
+    ]
+    current = next((step for step in steps if not step['done']), None)
+    for step in steps:
+        step['current'] = step is current
+    return steps
+
+
 @login_required
 def account(request):
-    return render(request, 'accounts/account.html', {'orders': Order.objects.filter(user=request.user).order_by('-created_at')})
+    own_orders = Order.objects.filter(user=request.user)
+    orders = own_orders.annotate(item_count=Count('items')).order_by('-created_at', '-id')
+    latest_order = orders.first()
+    # Devices are the products in the customer's paid orders.
+    device_products = Product.objects.filter(
+        id__in=OrderItem.objects.filter(order__user=request.user, order__payment_status='paid').values('product_id')
+    )
+    return render(request, 'accounts/account.html', {
+        'orders': orders,
+        'latest_order': latest_order,
+        'latest_steps': _order_progress(latest_order) if latest_order else None,
+        'active_orders': own_orders.filter(status__in=['pending', 'confirmed']).count(),
+        'total_spent': own_orders.filter(payment_status='paid').aggregate(total=Sum('total'))['total'] or 0,
+        'device_count': device_products.count(),
+        'device_products': device_products.order_by('name')[:3],
+        'cart_count': Cart.objects.filter(user=request.user).aggregate(total=Sum('quantity'))['total'] or 0,
+    })
 
 
 def _handle_profile(request, base_template, redirect_name):
@@ -433,7 +475,7 @@ def _handle_profile(request, base_template, redirect_name):
             return redirect(redirect_name)
     else:
         form = ProfileForm(initial={'full_name': request.user.get_full_name()})
-    return render(request, 'accounts/profile.html', {
+    return render(request, 'accounts/profile.html' if base_template == 'base.html' else 'dashboard/profile.html', {
         'form': form,
         'profile': profile,
         'base_template': base_template,

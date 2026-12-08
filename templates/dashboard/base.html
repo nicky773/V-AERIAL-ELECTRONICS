@@ -10,31 +10,162 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/css/site.css">
+  <style>
+    /* Admin layout: white sidebar and top bar, light grey content area. */
+    body { background: #f4f7fb; }
+    .admin-shell { display: flex; min-height: 100vh; }
+    .admin-sidebar {
+      width: 250px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+      background: #fff; color: #475569; border-right: 1px solid #eef2f7;
+      display: flex; flex-direction: column; padding: 20px 14px;
+    }
+    .admin-sidebar .admin-brand { display: flex; align-items: center; gap: 10px; color: #0f172a; font-weight: 800; text-decoration: none; line-height: 1.1; padding: 4px 8px 18px; }
+    .admin-sidebar .admin-help .btn { padding: 6px 12px; display: block; }
+    .admin-sidebar .admin-brand i { font-size: 1.9rem; color: #2563eb; }
+    .admin-sidebar .admin-brand small { display: block; font-weight: 400; font-size: .7rem; color: #94a3b8; letter-spacing: .02em; }
+    .admin-nav a {
+      display: flex; align-items: center; gap: 12px; color: #475569; text-decoration: none;
+      padding: 11px 14px; border-radius: 10px; margin-bottom: 4px; font-size: .95rem;
+    }
+    .admin-nav a i { width: 20px; text-align: center; font-size: 1.05rem; }
+    .admin-nav a:hover { background: #f1f5f9; color: #0f172a; }
+    .admin-nav a.active { background: #2563eb; color: #fff; box-shadow: 0 6px 14px rgba(37,99,235,.25); }
+    .admin-nav .count { margin-left: auto; background: #ef4444; color: #fff; font-size: .72rem; font-weight: 700; border-radius: 999px; padding: 2px 7px; }
+    .admin-nav .group { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: #94a3b8; padding: 14px 14px 6px; }
+    .admin-help { margin-top: auto; background: #f5f9ff; border: 1px solid #e6efff; border-radius: 14px; padding: 16px; text-align: center; color: #0f172a; }
+    .admin-help .btn { background: #2563eb; color: #fff; border: 0; font-weight: 600; margin-top: 8px; }
+    .admin-help a.btn:hover { background: #1d4ed8; color: #fff; }
+    .admin-sidebar a.admin-brand:hover { background: transparent; }
+
+    .admin-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .admin-topbar {
+      display: flex; align-items: center; gap: 12px; background: #fff; border-bottom: 1px solid #e6ecf5;
+      padding: 12px 24px; position: sticky; top: 0; z-index: 20;
+    }
+    .admin-topbar .spacer { flex: 1; }
+    .admin-icon-btn {
+      width: 40px; height: 40px; border-radius: 10px; border: 1px solid #e6ecf5; background: #fff; color: #334155;
+      display: inline-grid; place-items: center; position: relative; text-decoration: none;
+    }
+    .admin-icon-btn .dot {
+      position: absolute; top: -5px; right: -5px; background: #ef4444; color: #fff;
+      font-size: .65rem; font-weight: 700; border-radius: 999px; padding: 1px 5px;
+    }
+    .admin-user { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #0f172a; }
+    .admin-user .avatar { width: 40px; height: 40px; border-radius: 50%; background: #2563eb; color: #fff; display: grid; place-items: center; font-weight: 700; overflow: hidden; }
+    .admin-user .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .admin-user small { display: block; color: #64748b; line-height: 1; }
+    .admin-content { padding: 24px; }
+
+    /* Shared page styles for admin pages: blue and green cards, tables, pills and buttons. */
+    .ad-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+    .ad-head > i { font-size: 2rem; color: #2563eb; }
+    .ad-head h2 { font-weight: 700; margin: 0; }
+    .ad-head p { margin: 0; color: #64748b; }
+    .ad-card { background: #fff; border: 0; border-radius: 14px; box-shadow: 0 6px 20px rgba(25,55,95,.08); padding: 20px; margin-bottom: 20px; }
+    .ad-card-title { font-weight: 700; margin: 0 0 4px; }
+    .ad-card-sub { color: #64748b; font-size: .9rem; margin: 0 0 14px; }
+    .ad-muted { color: #64748b; font-size: .85rem; }
+    .ad-label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 4px; }
+    .ad-kpi { border: 0; border-radius: 14px; color: #fff; padding: 18px 20px; min-height: 112px; position: relative; overflow: hidden; }
+    .ad-kpi small { opacity: .9; font-size: .9rem; }
+    .ad-kpi h3 { font-weight: 700; margin: 4px 0 0; }
+    .ad-kpi p { margin: 4px 0 0; opacity: .85; font-size: .85rem; }
+    .ad-kpi > i { position: absolute; right: 18px; top: 18px; font-size: 2.4rem; opacity: .3; }
+    .ad-blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+    .ad-green { background: linear-gradient(135deg, #16a34a, #15803d); }
+    .ad-sky { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+    .ad-teal { background: linear-gradient(135deg, #10b981, #059669); }
+    .ad-table thead th { background: linear-gradient(90deg, #2563eb, #1d4ed8); color: #fff; font-weight: 600; border: 0; white-space: nowrap; }
+    .ad-table thead th:first-child { border-radius: 10px 0 0 10px; }
+    .ad-table thead th:last-child { border-radius: 0 10px 10px 0; }
+    .ad-table td { vertical-align: middle; border-color: #eef2f7; }
+    .ad-table tr.collapse > td { background: #f5f9ff; }
+    .ad-pill { display: inline-block; font-size: .75rem; font-weight: 600; padding: 4px 11px; border-radius: 999px; white-space: nowrap; }
+    .ad-pill.green { background: #dcfce7; color: #166534; }
+    .ad-pill.blue { background: #dbeafe; color: #1e40af; }
+    .ad-pill.grey { background: #e2e8f0; color: #334155; }
+    .ad-btn { font-weight: 600; border: 0; }
+    .ad-btn-blue { background: #2563eb; color: #fff; }
+    .ad-btn-blue:hover { background: #1d4ed8; color: #fff; }
+    .ad-btn-green { background: #16a34a; color: #fff; }
+    .ad-btn-green:hover { background: #15803d; color: #fff; }
+    .ad-btn-outline { background: #fff; color: #2563eb; border: 1px solid #2563eb; }
+    .ad-btn-outline:hover { background: #2563eb; color: #fff; }
+    .ad-btn-danger { background: #fff; color: #dc2626; border: 1px solid #fca5a5; }
+    .ad-btn-danger:hover { background: #dc2626; color: #fff; }
+    .ad-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; }
+    .ad-icon-thumb { width: 44px; height: 44px; border-radius: 10px; background: #eaf2ff; color: #2563eb; display: inline-grid; place-items: center; font-size: 1.2rem; }
+    .ad-empty { text-align: center; color: #64748b; padding: 28px 0; }
+    html[data-theme="dark"] .ad-card { background: #111c2e; color: #e5edf7; }
+    html[data-theme="dark"] .ad-head p, html[data-theme="dark"] .ad-muted, html[data-theme="dark"] .ad-card-sub, html[data-theme="dark"] .ad-empty { color: #94a3b8; }
+    html[data-theme="dark"] .ad-table td { border-color: #223451; }
+    html[data-theme="dark"] .ad-table tr.collapse > td { background: #0f1a2d; }
+    html[data-theme="dark"] .ad-pill.grey { background: #223451; color: #e5edf7; }
+    html[data-theme="dark"] .ad-icon-thumb { background: #1b2a44; color: #7fb0ff; }
+    html[data-theme="dark"] .ad-btn-outline, html[data-theme="dark"] .ad-btn-danger { background: transparent; }
+
+    /* Dark mode */
+    html[data-theme="dark"] body { background: #0b1220; }
+    html[data-theme="dark"] .admin-topbar { background: #0f1a2d; border-color: #22324d; }
+    html[data-theme="dark"] .admin-icon-btn { background: #0f1a2d; border-color: #22324d; color: #e5edf7; }
+    html[data-theme="dark"] .admin-user { color: #e5edf7; }
+    html[data-theme="dark"] .admin-sidebar { background: #0f1a2d; border-color: #22324d; color: #c9d6ea; }
+    html[data-theme="dark"] .admin-sidebar .admin-brand { color: #fff; }
+    html[data-theme="dark"] .admin-sidebar .admin-brand small, html[data-theme="dark"] .admin-nav .group { color: #6b82a6; }
+    html[data-theme="dark"] .admin-nav a { color: #c9d6ea; }
+    html[data-theme="dark"] .admin-nav a:hover { background: rgba(255,255,255,.07); color: #fff; }
+    html[data-theme="dark"] .admin-help { background: rgba(255,255,255,.06); border-color: transparent; color: #fff; }
+    html[data-theme="dark"] .admin-sidebar a:hover { background: rgba(255,255,255,.07); color: #fff; }
+    html[data-theme="dark"] .admin-nav a.active:hover { background: #2563eb; color: #fff; }
+    html[data-theme="dark"] .admin-help a.btn:hover { background: #1d4ed8; color: #fff; }
+
+    /* Small screens: the sidebar slides in from the left */
+    @media (max-width: 991px) {
+      .admin-sidebar { position: fixed; left: -270px; z-index: 40; transition: left .2s ease; }
+      .admin-sidebar.open { left: 0; }
+      .admin-content { padding: 16px; }
+    }
+  </style>
 </head>
 <body>
-<div class="row g-0 admin-shell">
-  <aside class="col-md-2 admin-sidebar p-3">
-    <a class="navbar-brand text-white fw-bold d-block mb-3" href="{% url 'admin_dashboard' %}">AERIAL ADMIN</a>
-    <a class="d-flex align-items-center gap-2 mb-3 text-white text-decoration-none" href="{% url 'admin_profile' %}">
-      {% if user.profile.photo %}<img class="admin-avatar mb-0" style="width:40px;height:40px" src="{{ user.profile.photo.url }}" alt="">{% else %}<span class="admin-avatar mb-0 d-grid align-items-center justify-content-center bg-primary text-white fw-bold" style="width:40px;height:40px">{{ user.first_name|default:user.email|slice:":1"|upper }}</span>{% endif %}
-      <span>My profile</span>
+<div class="admin-shell">
+  <aside class="admin-sidebar" id="adminSidebar">
+    <a class="admin-brand" href="{% url 'admin_dashboard' %}">
+      <i class="bi bi-cart3"></i>
+      <span>AERIAL<br>ELECTRONICS<small>Buy Smart, Live Better</small></span>
     </a>
-    <a href="{% url 'admin_dashboard' %}"><i class="bi bi-grid"></i> Dashboard</a>
-    <a href="{% url 'admin_customers' %}"><i class="bi bi-person"></i> Customers</a>
-    <a href="{% url 'admin_categories' %}"><i class="bi bi-grid-3x3-gap"></i> Categories</a>
-    <a href="{% url 'admin_inventory' %}"><i class="bi bi-box-seam"></i> Inventory</a>
-    <a href="{% url 'admin_orders' %}"><i class="bi bi-bag-check"></i> Orders</a>
-    <a href="{% url 'admin_messages' %}"><i class="bi bi-chat"></i> Messages</a>
-    <a href="{% url 'admin_invoices' %}"><i class="bi bi-receipt"></i> Invoices</a>
-    <a href="{% url 'admin_promotions' %}"><i class="bi bi-tag"></i> Promotions</a>
-    <a href="{% url 'home' %}"><i class="bi bi-shop"></i> Storefront</a>
-    <a href="{% url 'logout' %}"><i class="bi bi-box-arrow-right"></i> Sign out</a>
-    <a href="{% url 'passkey_register' %}"><i class="bi bi-fingerprint"></i> Face / Fingerprint</a>
-    <a href="{% url 'admin_website' %}"><i class="bi bi-pencil-square"></i> Website Editor</a>
+    <nav class="admin-nav">
+      <a href="{% url 'admin_dashboard' %}" class="{% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}"><i class="bi bi-grid"></i> Dashboard</a>
+      <a href="{% url 'admin_inventory' %}" class="{% if request.resolver_match.url_name == 'admin_inventory' %}active{% endif %}"><i class="bi bi-box-seam"></i> Products</a>
+      <a href="{% url 'admin_categories' %}" class="{% if request.resolver_match.url_name == 'admin_categories' %}active{% endif %}"><i class="bi bi-grid-3x3-gap"></i> Categories</a>
+      <a href="{% url 'admin_orders' %}" class="{% if request.resolver_match.url_name == 'admin_orders' %}active{% endif %}"><i class="bi bi-bag-check"></i> Orders{% if admin_nav.pending_orders %}<span class="count">{{ admin_nav.pending_orders }}</span>{% endif %}</a>
+      <a href="{% url 'admin_payments' %}" class="{% if request.resolver_match.url_name == 'admin_payments' %}active{% endif %}"><i class="bi bi-credit-card"></i> Payments</a>
+      <a href="{% url 'admin_invoices' %}" class="{% if request.resolver_match.url_name == 'admin_invoices' or request.resolver_match.url_name == 'admin_invoice_detail' %}active{% endif %}"><i class="bi bi-receipt"></i> Invoices</a>
+      <a href="{% url 'admin_customers' %}" class="{% if request.resolver_match.url_name == 'admin_customers' %}active{% endif %}"><i class="bi bi-people"></i> Customers</a>
+      <a href="{% url 'admin_messages' %}" class="{% if request.resolver_match.url_name == 'admin_messages' %}active{% endif %}"><i class="bi bi-chat-dots"></i> Messages{% if admin_nav.unread_messages %}<span class="count">{{ admin_nav.unread_messages }}</span>{% endif %}</a>
+      <a href="{% url 'admin_promotions' %}" class="{% if request.resolver_match.url_name == 'admin_promotions' %}active{% endif %}"><i class="bi bi-tag"></i> Promotions</a>
+      <a href="{% url 'admin_reports' %}" class="{% if request.resolver_match.url_name == 'admin_reports' %}active{% endif %}"><i class="bi bi-bar-chart-line"></i> Reports</a>
+      <div class="group">Settings</div>
+      <a href="{% url 'admin_website' %}" class="{% if request.resolver_match.url_name == 'admin_website' %}active{% endif %}"><i class="bi bi-pencil-square"></i> Website editor</a>
+      <a href="{% url 'passkey_register' %}" class="{% if request.resolver_match.url_name == 'passkey_register' %}active{% endif %}"><i class="bi bi-fingerprint"></i> Face / Fingerprint</a>
+      <a href="{% url 'home' %}"><i class="bi bi-shop"></i> Storefront</a>
+      <a href="{% url 'logout' %}"><i class="bi bi-box-arrow-right"></i> Logout</a>
+    </nav>
+    <div class="admin-help">
+      <i class="bi bi-headset fs-3"></i>
+      <div class="fw-bold mt-1">Need help?</div>
+      <div class="small text-muted">Contact support</div>
+      <a class="btn btn-sm w-100" href="tel:{{ site_settings.phone|cut:' ' }}">{{ site_settings.phone }}</a>
+    </div>
   </aside>
-  <main class="col-md-10 p-4 bg-light">
-    <div class="d-flex justify-content-end align-items-center gap-2 mb-3">
-      <select class="form-select form-select-sm aerial-language-select" aria-label="Choose language" style="width:150px">
+
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <button class="btn btn-light border d-lg-none" type="button" id="adminMenuToggle" aria-label="Open menu"><i class="bi bi-list fs-5"></i></button>
+      <span class="small fw-semibold text-muted">AERIAL ADMIN</span>
+      <div class="spacer"></div>
+      <select class="form-select form-select-sm aerial-language-select d-none d-md-block" aria-label="Choose language" style="width:150px">
         <option value="en">English</option>
         <option value="rw">Kinyarwanda</option>
         <option value="fr">Français</option>
@@ -42,10 +173,21 @@
         <option value="lg">Luganda</option>
         <option value="ar">العربية</option>
       </select>
-      <button class="btn theme-toggle themeToggle" type="button" title="Switch light or dark mode"><i class="bi bi-moon-stars"></i></button>
-    </div>
-    {% block content %}{% endblock %}
-  </main>
+      <button class="admin-icon-btn themeToggle" type="button" title="Switch light or dark mode"><i class="bi bi-moon-stars"></i></button>
+      <a class="admin-icon-btn" href="{% url 'admin_messages' %}" aria-label="Messages">
+        <i class="bi bi-bell"></i>
+        {% if admin_nav.unread_messages %}<span class="dot">{{ admin_nav.unread_messages }}</span>{% endif %}
+      </a>
+      <a class="admin-user" href="{% url 'admin_profile' %}">
+        <span class="avatar">{% if user.profile.photo %}<img src="{{ user.profile.photo.url }}" alt="">{% else %}{{ user.first_name|default:user.email|slice:":1"|upper }}{% endif %}</span>
+        <span><span class="fw-semibold">{{ user.first_name|default:"Admin" }}</span><small>Aerial Electronics</small></span>
+      </a>
+    </header>
+    <main class="admin-content">
+      {% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags %}{{ message.tags }}{% else %}info{% endif %} py-2 mb-3">{{ message }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
 </div>
 <div id="google_translate_element" class="d-none"></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -53,6 +195,10 @@
 (function(){
  const saved=localStorage.getItem('aerial-theme') || 'light';document.documentElement.dataset.theme=saved;
  document.querySelectorAll('.themeToggle').forEach(button=>{function refresh(){const dark=document.documentElement.dataset.theme==='dark';button.innerHTML=dark?'<i class="bi bi-sun"></i>':'<i class="bi bi-moon-stars"></i>';button.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode')}refresh();button.addEventListener('click',()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';localStorage.setItem('aerial-theme',document.documentElement.dataset.theme);refresh()})});
+})();
+(function(){
+ const toggle=document.getElementById('adminMenuToggle'), sidebar=document.getElementById('adminSidebar');
+ if(toggle&&sidebar){toggle.addEventListener('click',()=>sidebar.classList.toggle('open'));}
 })();
 document.querySelectorAll('.aerial-language-select').forEach(select=>{
  const savedLanguage=localStorage.getItem('aerial-language') || 'en';
@@ -70,7 +216,7 @@ document.querySelectorAll('.aerial-language-select').forEach(select=>{
 });
 </script>
 <script type="text/javascript">
-function googleTranslateElementInit(){new google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'en,rw,fr,sw,lg,ar',layout:google.translate.TranslateElement.InlineLayout.SIMPLE,autoDisplay:false},'google_translate_element')}
+function googleTranslateElementInit(){new google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'en,rw,fr,sw,lg,ar',layout:google.translate.TranslateElement.InlineLayout.HORIZONTAL,autoDisplay:false},'google_translate_element')}
 </script>
 <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>

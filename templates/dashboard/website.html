@@ -1,64 +1,72 @@
 {% extends 'dashboard/base.html' %}
-{% block title %}Website Editor | AERIAL Admin{% endblock %}
+{% block title %}Website editor{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <div><h2 class="mb-1">Website Editor</h2><p class="text-muted mb-0">Change the visible storefront content.</p></div>
-  <a href="{% url 'home' %}" target="_blank" class="btn btn-outline-primary"><i class="bi bi-eye"></i> Preview storefront</a>
+<div class="ad-head">
+  <i class="bi bi-pencil-square"></i>
+  <div>
+    <h2>Website editor</h2>
+    <p>Change the visible storefront content.</p>
+  </div>
+  <a href="{% url 'home' %}" target="_blank" class="btn ad-btn ad-btn-outline ms-auto"><i class="bi bi-eye"></i> Preview storefront</a>
 </div>
 
 <form method="post" enctype="multipart/form-data" class="row g-3">
   {% csrf_token %}
 
-  <div class="col-lg-6"><div class="card stat-card p-4 h-100">
-    <h5 class="mb-3">Brand and identity</h5>
-    <label class="form-label">Business name</label><input name="business_name" value="{{ site.business_name }}" class="form-control mb-3" required>
-    <label class="form-label">Brand slogan</label><input name="brand_slogan" value="{{ site.brand_slogan }}" class="form-control mb-3" required>
-    <label class="form-label">Upload logo</label><input name="logo_image" type="file" accept="image/*" class="form-control mb-1">
-    {% if site.logo_image %}<div class="small text-muted mb-2">Current logo: {{ site.logo_image.name }}</div>{% endif %}
-    <label class="form-label">Or logo image URL</label><input name="logo_url" value="{{ site.logo_url }}" type="url" class="form-control mb-3" placeholder="https://example.com/logo.png">
-    <label class="form-label">Footer description</label><input name="footer_text" value="{{ site.footer_text }}" class="form-control">
+  <div class="col-lg-6"><div class="ad-card h-100 mb-0">
+    <h5 class="ad-card-title">Brand and identity</h5>
+    <p class="ad-card-sub">The name, slogan and logo shown across the site.</p>
+    <label class="ad-label">Business name</label><input name="business_name" value="{{ site.business_name }}" class="form-control mb-3" required>
+    <label class="ad-label">Brand slogan</label><input name="brand_slogan" value="{{ site.brand_slogan }}" class="form-control mb-3" required>
+    <label class="ad-label">Upload logo</label><input name="logo_image" type="file" accept="image/*" class="form-control mb-1">
+    {% if site.logo_image %}<div class="ad-muted mb-2">Current logo: {{ site.logo_image.name }}</div>{% endif %}
+    <label class="ad-label mt-2">Or logo image URL</label><input name="logo_url" value="{{ site.logo_url }}" type="url" class="form-control mb-3" placeholder="https://example.com/logo.png">
+    <label class="ad-label">Footer description</label><input name="footer_text" value="{{ site.footer_text }}" class="form-control">
   </div></div>
 
-  <div class="col-lg-6"><div class="card stat-card p-4 h-100">
-    <h5 class="mb-3">Contact details</h5>
+  <div class="col-lg-6"><div class="ad-card h-100 mb-0">
+    <h5 class="ad-card-title">Contact details</h5>
+    <p class="ad-card-sub">Shown in the footer and on the contact page.</p>
     <div class="row g-2">
-      <div class="col-md-6"><label class="form-label">Phone</label><input name="phone" value="{{ site.phone }}" class="form-control"></div>
-      <div class="col-md-6"><label class="form-label">Email</label><input name="email" value="{{ site.email }}" type="email" class="form-control"></div>
-      <div class="col-12"><label class="form-label">Address</label><input name="address" value="{{ site.address }}" class="form-control"></div>
-      <div class="col-12"><label class="form-label">Building</label><input name="building" value="{{ site.building }}" class="form-control"></div>
-      <div class="col-md-6"><label class="form-label">CEO name</label><input name="ceo_name" value="{{ site.ceo_name }}" class="form-control"></div>
-      <div class="col-md-6"><label class="form-label">Map search text</label><input name="map_query" value="{{ site.map_query }}" class="form-control"></div>
+      <div class="col-md-6"><label class="ad-label">Phone</label><input name="phone" value="{{ site.phone }}" class="form-control"></div>
+      <div class="col-md-6"><label class="ad-label">Email</label><input name="email" value="{{ site.email }}" type="email" class="form-control"></div>
+      <div class="col-12"><label class="ad-label">Address</label><input name="address" value="{{ site.address }}" class="form-control"></div>
+      <div class="col-12"><label class="ad-label">Building</label><input name="building" value="{{ site.building }}" class="form-control"></div>
+      <div class="col-md-6"><label class="ad-label">CEO name</label><input name="ceo_name" value="{{ site.ceo_name }}" class="form-control"></div>
     </div>
   </div></div>
 
-  <div class="col-12"><div class="card stat-card p-4">
-    <h5 class="mb-3">Homepage hero</h5>
+  <div class="col-12"><div class="ad-card mb-0">
+    <h5 class="ad-card-title">Homepage hero</h5>
+    <p class="ad-card-sub">The large banner at the top of the storefront.</p>
     <div class="row g-2">
-      <div class="col-md-6"><label class="form-label">Badge</label><input name="hero_badge" value="{{ site.hero_badge }}" class="form-control"></div>
-      <div class="col-md-6"><label class="form-label">Image caption</label><input name="hero_caption" value="{{ site.hero_caption }}" class="form-control"></div>
-      <div class="col-md-6"><label class="form-label">Main title</label><input name="hero_title" value="{{ site.hero_title }}" class="form-control"></div>
-      <div class="col-md-6"><label class="form-label">Highlighted title</label><input name="hero_highlight" value="{{ site.hero_highlight }}" class="form-control"></div>
-      <div class="col-12"><label class="form-label">Description</label><textarea name="hero_description" class="form-control" rows="3">{{ site.hero_description }}</textarea></div>
-      <div class="col-md-6"><label class="form-label">Hero image URL</label><input name="hero_image_url" value="{{ site.hero_image_url }}" type="url" class="form-control"></div>
-      <div class="col-md-6"><label class="form-label">Upload hero image</label><input name="hero_image" type="file" accept="image/*" class="form-control">
-        {% if site.hero_image %}<div class="small text-muted mt-1">Current upload: {{ site.hero_image.name }}</div>{% endif %}
+      <div class="col-md-6"><label class="ad-label">Badge</label><input name="hero_badge" value="{{ site.hero_badge }}" class="form-control"></div>
+      <div class="col-md-6"><label class="ad-label">Image caption</label><input name="hero_caption" value="{{ site.hero_caption }}" class="form-control"></div>
+      <div class="col-md-6"><label class="ad-label">Main title</label><input name="hero_title" value="{{ site.hero_title }}" class="form-control"></div>
+      <div class="col-md-6"><label class="ad-label">Highlighted title</label><input name="hero_highlight" value="{{ site.hero_highlight }}" class="form-control"></div>
+      <div class="col-12"><label class="ad-label">Description</label><textarea name="hero_description" class="form-control" rows="3">{{ site.hero_description }}</textarea></div>
+      <div class="col-md-6"><label class="ad-label">Hero image URL</label><input name="hero_image_url" value="{{ site.hero_image_url }}" type="url" class="form-control"></div>
+      <div class="col-md-6"><label class="ad-label">Upload hero image</label><input name="hero_image" type="file" accept="image/*" class="form-control">
+        {% if site.hero_image %}<div class="ad-muted mt-1">Current upload: {{ site.hero_image.name }}</div>{% endif %}
       </div>
     </div>
   </div></div>
 
-  <div class="col-lg-8"><div class="card stat-card p-4 h-100">
-    <h5 class="mb-3">About section</h5>
-    <label class="form-label">Title</label><input name="about_title" value="{{ site.about_title }}" class="form-control mb-3">
-    <label class="form-label">About text</label><textarea name="about_text" class="form-control" rows="5">{{ site.about_text }}</textarea>
+  <div class="col-lg-8"><div class="ad-card h-100 mb-0">
+    <h5 class="ad-card-title">About section</h5>
+    <p class="ad-card-sub">The about block on the homepage.</p>
+    <label class="ad-label">Title</label><input name="about_title" value="{{ site.about_title }}" class="form-control mb-3">
+    <label class="ad-label">About text</label><textarea name="about_text" class="form-control" rows="5">{{ site.about_text }}</textarea>
   </div></div>
 
-  <div class="col-lg-4"><div class="card stat-card p-4 h-100">
-    <h5 class="mb-3">Social links</h5>
-    <label class="form-label">Facebook URL</label><input name="facebook_url" value="{{ site.facebook_url }}" type="url" class="form-control mb-3">
-    <label class="form-label">Instagram URL</label><input name="instagram_url" value="{{ site.instagram_url }}" type="url" class="form-control mb-3">
-    <label class="form-label">WhatsApp URL</label><input name="whatsapp_url" value="{{ site.whatsapp_url }}" type="url" class="form-control">
+  <div class="col-lg-4"><div class="ad-card h-100 mb-0">
+    <h5 class="ad-card-title">Social links</h5>
+    <p class="ad-card-sub">Leave a link empty to hide it.</p>
+    <label class="ad-label">Facebook URL</label><input name="facebook_url" value="{{ site.facebook_url }}" type="url" class="form-control mb-3">
+    <label class="ad-label">Instagram URL</label><input name="instagram_url" value="{{ site.instagram_url }}" type="url" class="form-control mb-3">
+    <label class="ad-label">WhatsApp URL</label><input name="whatsapp_url" value="{{ site.whatsapp_url }}" type="url" class="form-control">
   </div></div>
 
-  <div class="col-12"><button class="btn btn-primary btn-lg px-5"><i class="bi bi-save"></i> Save website changes</button></div>
+  <div class="col-12"><button class="btn ad-btn ad-btn-green btn-lg px-5"><i class="bi bi-save"></i> Save website changes</button></div>
 </form>
 {% endblock %}

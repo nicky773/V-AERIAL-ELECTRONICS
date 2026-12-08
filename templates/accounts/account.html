@@ -1,51 +1,179 @@
 {% extends 'base.html' %}
+{% load humanize %}
 {% block title %}My account{% endblock %}
 {% block content %}
-<div class="container py-5">
-  <div class="d-flex justify-content-between">
-    <div><h1>My account</h1><p class="text-muted">{{ user.email }}</p></div>
-    <div class="d-flex gap-2 align-self-start">
-      <a href="{% url 'profile' %}" class="btn btn-outline-primary"><i class="bi bi-person-circle"></i> Edit profile</a>
-      <a href="{% url 'logout' %}" class="btn btn-outline-danger">Sign out</a>
-    </div>
-  </div>
+<style>
+  .acc-page { background: #f4f7fc; padding: 2rem 0 3rem; }
+  .acc-page [id] { scroll-margin-top: 96px; }
+  .acc-hello { font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 700; color: #0f172a; margin: 0 0 .25rem; }
+  .acc-section-title { font-size: 1.1rem; font-weight: 700; color: #0f172a; margin: 0 0 .75rem; }
+  .acc-card { background: #fff; border: 1px solid #eef2f7; border-radius: 16px; padding: 20px; box-shadow: 0 2px 10px rgba(15,23,42,.04); height: 100%; }
+  .acc-card-title { font-size: 1rem; font-weight: 600; color: #334155; margin: 0 0 10px; }
+  .acc-big { font-size: clamp(1.2rem, 2vw, 1.5rem); font-weight: 700; color: #0f172a; margin: 0 0 8px; }
+  .acc-sub { color: #64748b; font-size: .9rem; margin: 0 0 14px; }
+  .acc-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 4px 10px; font-size: .82rem; color: #334155; background: #fff; margin: 0 6px 6px 0; }
+  .acc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .acc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; border: 1px solid transparent; padding: .5rem 1rem; font-size: .9rem; font-weight: 600; text-decoration: none; }
+  .acc-btn-blue { background: #2563eb; color: #fff; }
+  .acc-btn-blue:hover { background: #1d4ed8; color: #fff; }
+  .acc-btn-outline { background: #fff; border-color: #cbd5e1; color: #0f172a; }
+  .acc-btn-outline:hover { background: #f8fafc; color: #0f172a; }
+  .acc-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (min-width: 768px) { .acc-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .acc-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 96px; background: #fff; border: 1px solid #eef2f7; border-radius: 16px; padding: 14px 10px; text-align: center; color: #0f172a; font-size: .9rem; font-weight: 600; text-decoration: none; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
+  .acc-tile i { font-size: 1.5rem; color: #2563eb; }
+  .acc-tile:hover { border-color: #bfdbfe; color: #1d4ed8; }
+  .acc-steps { display: flex; list-style: none; margin: 1.5rem 0 0; padding: 0; }
+  .acc-steps li { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: .85rem; color: #94a3b8; }
+  .acc-steps li::after { content: ""; position: absolute; top: 17px; left: 50%; width: 100%; height: 2px; background: #e2e8f0; z-index: 0; }
+  .acc-steps li:last-child::after { display: none; }
+  .acc-steps li.done { color: #0f172a; }
+  .acc-steps li.done::after { background: #2563eb; }
+  .acc-steps li.current { color: #2563eb; font-weight: 600; }
+  .acc-step-dot { position: relative; z-index: 1; width: 34px; height: 34px; border-radius: 50%; background: #f1f5f9; color: #94a3b8; display: grid; place-items: center; }
+  .acc-steps li.done .acc-step-dot { background: #2563eb; color: #fff; }
+  .acc-steps li.current .acc-step-dot { background: #dbeafe; color: #2563eb; box-shadow: 0 0 0 2px #2563eb; }
+  .acc-table thead th { background: #f8fafc; color: #64748b; font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; border: 0; white-space: nowrap; }
+  .acc-table td { vertical-align: middle; border-color: #f1f5f9; font-size: .92rem; white-space: nowrap; }
+  .acc-pill { display: inline-block; font-size: .75rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .acc-pill.ok { background: #dcfce7; color: #166534; }
+  .acc-pill.info { background: #dbeafe; color: #1e40af; }
+  .acc-pill.wait { background: #e0f2fe; color: #0369a1; }
+  .acc-pill.muted { background: #f1f5f9; color: #475569; }
+  .acc-link { color: #2563eb; font-weight: 600; text-decoration: none; }
+  html[data-theme="dark"] .acc-page { background: #0d1624; }
+  html[data-theme="dark"] .acc-card, html[data-theme="dark"] .acc-tile, html[data-theme="dark"] .acc-chip { background: #172235; border-color: #223451; color: #e5edf7; }
+  html[data-theme="dark"] .acc-hello, html[data-theme="dark"] .acc-section-title, html[data-theme="dark"] .acc-big, html[data-theme="dark"] .acc-card-title { color: #e5edf7; }
+  html[data-theme="dark"] .acc-sub { color: #94a3b8; }
+  html[data-theme="dark"] .acc-btn-outline { background: #111c2e; border-color: #34455d; color: #e5edf7; }
+  html[data-theme="dark"] .acc-steps li.done { color: #e5edf7; }
+  html[data-theme="dark"] .acc-table thead th { background: #0f1a2d; color: #94a3b8; }
+  html[data-theme="dark"] .acc-table td { border-color: #223451; color: #e5edf7; }
+</style>
 
-  <div class="card border-0 shadow-sm p-4 mt-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+<main class="acc-page">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
       <div>
-        <h4 class="mb-1"><i class="bi bi-geo-alt-fill text-primary"></i> AERIAL ELECTRONICS Location</h4>
-        <p class="text-muted mb-0"><strong>Under the Makuza Building</strong> — KN 74 St, Kigali, Rwanda</p>
+        <h1 class="acc-hello">Hello, {{ user.first_name|default:user.username }}!</h1>
+        <p class="text-muted mb-0">Welcome to your AERIAL ELECTRONICS account</p>
       </div>
-      <a target="_blank" rel="noopener" class="btn btn-primary" href="https://www.google.com/maps/search/?api=1&query=Makuza+Peace+Plaza,+KN+74+St,+Kigali,+Rwanda"><i class="bi bi-map"></i> Open map / Get directions</a>
+      <div class="acc-actions">
+        <a class="acc-btn acc-btn-blue" href="{% url 'products' %}"><i class="bi bi-cart3"></i> Shop new devices</a>
+        <a class="acc-btn acc-btn-outline" href="{% if latest_order %}{% url 'order_detail' latest_order.id %}{% else %}{% url 'products' %}{% endif %}"><i class="bi bi-truck"></i> Track order</a>
+      </div>
     </div>
-    <iframe
-      class="location-map"
-      style="display:block;width:100%;height:360px;border:1px solid #dee2e6;border-radius:12px"
-      title="Map showing AERIAL ELECTRONICS under Makuza Building"
-      src="https://maps.google.com/maps?q=Makuza%20Peace%20Plaza%2C%20KN%2074%20St%2C%20Kigali%2C%20Rwanda&t=&z=16&ie=UTF8&iwloc=near&output=embed"
-      loading="eager"
-      referrerpolicy="no-referrer-when-downgrade"></iframe>
-  </div>
 
-  <div class="row g-4 mt-1">
-    <div class="col-lg-8">
-      <h4>My orders</h4>
-      {% for order in orders %}
-      <a class="card border-0 shadow-sm p-3 mb-2 text-decoration-none text-dark" href="{% url 'order_detail' order.id %}">
-        <div class="d-flex justify-content-between align-items-center"><strong>Order #{{ order.id }}</strong><span>RWF {{ order.total|floatformat:0 }}</span><span class="badge bg-primary">{{ order.status|title }}</span></div>
-      </a>
-      {% empty %}<div class="alert alert-light">You have no orders yet.</div>{% endfor %}
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <section class="acc-card">
+          <h2 class="acc-card-title">My orders</h2>
+          <p class="acc-big">{{ active_orders }} active {{ active_orders|pluralize:"order,orders" }}</p>
+          {% if latest_order %}
+          <p class="acc-sub"><i class="bi bi-truck"></i> Order #{{ latest_order.id }}: {% if latest_order.status == 'delivered' %}delivered{% elif latest_order.status == 'confirmed' %}confirmed, being prepared{% elif latest_order.status == 'cancelled' %}cancelled{% else %}waiting for confirmation{% endif %}</p>
+          {% else %}
+          <p class="acc-sub">You have not placed an order yet.</p>
+          {% endif %}
+          <a class="acc-btn acc-btn-outline w-100" href="#order-history">View details</a>
+        </section>
+      </div>
+
+      <div class="col-md-4">
+        <section class="acc-card">
+          <h2 class="acc-card-title">My devices</h2>
+          <p class="acc-big">{{ device_count }} {{ device_count|pluralize:"device,devices" }} bought</p>
+          <div class="mb-3">
+            {% for product in device_products %}<span class="acc-chip"><i class="bi bi-cpu"></i>{{ product.name }}</span>{% empty %}<p class="acc-sub mb-0">Devices you buy will appear here.</p>{% endfor %}
+          </div>
+          <a class="acc-btn acc-btn-outline w-100" href="{% url 'products' %}">Shop again</a>
+        </section>
+      </div>
+
+      <div class="col-md-4">
+        <section class="acc-card">
+          <h2 class="acc-card-title">Total spent</h2>
+          <p class="acc-big">RWF {{ total_spent|intcomma }}</p>
+          <p class="acc-sub"><i class="bi bi-cart3"></i> {{ cart_count }} {{ cart_count|pluralize:"item,items" }} in your cart</p>
+          <div class="acc-actions">
+            <a class="acc-btn acc-btn-outline" href="{% url 'cart' %}">View cart</a>
+            <a class="acc-btn acc-btn-outline" href="{% url 'contact' %}">Contact support</a>
+          </div>
+        </section>
+      </div>
     </div>
-    <div class="col-lg-4">
-      <div class="card border-0 shadow-sm p-4">
-        <h5><i class="bi bi-building text-primary"></i> About AERIAL ELECTRONICS</h5>
-        <p class="text-muted">We supply quality electronics and technology solutions across Kigali and Rwanda.</p>
-        <p class="mb-1"><strong>Under the Makuza Building</strong></p>
-        <p class="mb-1"><i class="bi bi-geo-alt"></i> KN 74 St, Kigali, Rwanda</p>
-        <p class="mb-1"><i class="bi bi-telephone"></i> +250 788 945 021</p>
-        <p class="mb-0"><strong>CEO:</strong> Joseph Byiringiro</p>
+
+    <h2 class="acc-section-title">Quick actions</h2>
+    <div class="acc-tiles mb-4">
+      <a class="acc-tile" href="{% url 'products' %}"><i class="bi bi-shop"></i>Shop</a>
+      <a class="acc-tile" href="{% if latest_order %}{% url 'order_detail' latest_order.id %}{% else %}{% url 'products' %}{% endif %}"><i class="bi bi-truck"></i>Track order</a>
+      <a class="acc-tile" href="#order-history"><i class="bi bi-receipt"></i>Order history</a>
+      <a class="acc-tile" href="{% url 'cart' %}"><i class="bi bi-cart3"></i>My cart</a>
+      <a class="acc-tile" href="{% url 'profile' %}"><i class="bi bi-person-gear"></i>Edit profile</a>
+      <a class="acc-tile" href="{% url 'contact' %}"><i class="bi bi-chat-dots"></i>Need help?</a>
+    </div>
+
+    {% if latest_order %}
+    <section class="acc-card mb-4" id="latest-order">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+          <h2 class="acc-card-title mb-1">Latest order status</h2>
+          <p class="acc-sub mb-0">Order #{{ latest_order.id }} &middot; {{ latest_order.created_at|date:'d M Y' }} &middot; RWF {{ latest_order.total|intcomma }}</p>
+        </div>
+        <a class="acc-btn acc-btn-outline" href="{% url 'order_detail' latest_order.id %}">Order details</a>
+      </div>
+      {% if latest_steps %}
+      <ol class="acc-steps">
+        {% for step in latest_steps %}
+        <li class="{% if step.done %}done{% elif step.current %}current{% endif %}">
+          <span class="acc-step-dot"><i class="bi bi-{% if step.done %}check-lg{% else %}{{ step.icon }}{% endif %}"></i></span>
+          <span>{{ step.label }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="acc-sub mt-3 mb-0">This order was cancelled.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <div class="row g-3">
+      <div class="col-lg-8">
+        <section class="acc-card" id="order-history">
+          <h2 class="acc-card-title">Order history</h2>
+          {% if orders %}
+          <div class="table-responsive">
+            <table class="table acc-table mb-0">
+              <thead><tr><th>Order</th><th>Date</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+              {% for order in orders %}
+                <tr>
+                  <td><strong>#{{ order.id }}</strong></td>
+                  <td>{{ order.created_at|date:'d M Y' }}</td>
+                  <td>{{ order.item_count }} {{ order.item_count|pluralize:"item,items" }}</td>
+                  <td>RWF {{ order.total|intcomma }}</td>
+                  <td><span class="acc-pill {% if order.payment_status == 'paid' %}ok{% elif order.payment_status == 'failed' %}muted{% else %}wait{% endif %}">{{ order.get_payment_status_display }}</span></td>
+                  <td><span class="acc-pill {% if order.status == 'delivered' %}ok{% elif order.status == 'confirmed' %}info{% elif order.status == 'cancelled' %}muted{% else %}wait{% endif %}">{{ order.get_status_display }}</span></td>
+                  <td class="text-end"><a class="acc-link" href="{% url 'order_detail' order.id %}">View</a></td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <p class="acc-sub mb-0">You have no orders yet. <a class="acc-link" href="{% url 'products' %}">Browse devices</a></p>
+          {% endif %}
+        </section>
+      </div>
+      <div class="col-lg-4">
+        <section class="acc-card">
+          <h2 class="acc-card-title"><i class="bi bi-shop text-primary"></i> Visit AERIAL ELECTRONICS</h2>
+          <p class="acc-sub mb-2">{{ site_settings.building }}</p>
+          <p class="mb-1"><i class="bi bi-geo-alt"></i> {{ site_settings.address }}</p>
+          <p class="mb-3"><i class="bi bi-telephone"></i> {{ site_settings.phone }}</p>
+          <a class="acc-btn acc-btn-blue w-100" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query={{ site_settings.map_query|urlencode }}"><i class="bi bi-map"></i> Get directions</a>
+        </section>
       </div>
     </div>
   </div>
-</div>
+</main>
 {% endblock %}
