@@ -33,6 +33,12 @@ class HomeHeroImageTests(TestCase):
         self.set_images()
         self.assertIn('hero-logo.jpg', self.hero_src())
 
+    def test_missing_saved_picture_falls_back_to_the_logo_picture(self):
+        # If the saved upload cannot be loaded, the browser switches to the logo picture, not the old laptop photo.
+        self.set_images(hero='site/missing-photo.jpg')
+        html = self.client.get(reverse('home')).content.decode()
+        self.assertRegex(html, r'data-fallback="[^"]*hero-logo\.jpg"')
+
     def test_a_custom_hero_photo_url_is_used_when_one_is_set(self):
         self.set_images()
         settings = SiteSettings.get_settings()
