@@ -21,10 +21,12 @@ from orders.views import generate_invoice_qr
 logger = logging.getLogger(__name__)
 
 
-def six_month_sales(paid_orders):
-    """Labels and paid-sales totals for the last six calendar months, oldest first."""
+def six_month_sales(paid_orders, years_back=0):
+    """Labels and paid-sales totals for the last six calendar months, oldest first.
+
+    With years_back=1 the same six calendar months of the previous year are used."""
     today = timezone.localdate()
-    year, month = today.year, today.month
+    year, month = today.year - years_back, today.month
     months = []
     for _ in range(6):
         months.append((year, month))
@@ -41,23 +43,91 @@ def six_month_sales(paid_orders):
     return labels, values
 
 
+def _change_percent(current, previous):
+    """Percent change from previous to current, or None when last month has no figure to compare with."""
+    if not previous:
+        return None
+    return round((current - previous) * 100 / previous, 1)
+
+
 @staff_member_required
 def dashboard(request):
     paid_orders = Order.objects.filter(payment_status='paid')
+    paid_items = OrderItem.objects.filter(order__payment_status='paid')
+    all_orders = Order.objects.all()
+    customers = User.objects.filter(is_staff=False)
+
+    # Compare this calendar month with the one before it.
+    today = timezone.localdate()
+    this_start = today.replace(day=1)
+    last_start = (this_start - datetime.timedelta(days=1)).replace(day=1)
+    this_month = {'created_at__date__gte': this_start}
+    last_month = {'created_at__date__gte': last_start, 'created_at__date__lt': this_start}
+
+    revenue_total = paid_orders.aggregate(total=Sum('total'))['total'] or 0
+    paid_count = paid_orders.count()
+    revenue_this = paid_orders.filter(**this_month).aggregate(total=Sum('total'))['total'] or 0
+    revenue_last = paid_orders.filter(**last_month).aggregate(total=Sum('total'))['total'] or 0
+    paid_this = paid_orders.filter(**this_month).count()
+    paid_last = paid_orders.filter(**last_month).count()
+    average_this = revenue_this / paid_this if paid_this else 0
+    average_last = revenue_last / paid_last if paid_last else 0
+
+    line_total = ExpressionWrapper(F('price') * F('quantity'), output_field=DecimalField(max_digits=14, decimal_places=0))
+
+    # Paid sales split by product category (laptops, phones, accessories...), largest first.
+    category_rows = list(
+        paid_items.values('product__category__name', 'product__category__icon')
+        .annotate(revenue=Sum(line_total))
+        .order_by('-revenue')[:5]
+    )
+    category_total = sum(row['revenue'] for row in category_rows)
+    palette = ['#2563eb', '#16a34a', '#60a5fa', '#86efac', '#1e3a8a']
+    for index, row in enumerate(category_rows):
+        row['name'] = row['product__category__name'] or 'Other'
+        row['icon'] = row['product__category__icon'] or 'cpu'
+        row['color'] = palette[index % len(palette)]
+        row['percent'] = round(row['revenue'] * 100 / category_total) if category_total else 0
+
+    # Best-selling products, with their photos for the dashboard cards.
+    top_rows = list(
+        paid_items.values('product_id')
+        .annotate(sold=Sum('quantity'), revenue=Sum(line_total))
+        .order_by('-sold')[:4]
+    )
+    products_by_id = Product.objects.in_bulk([row['product_id'] for row in top_rows])
+    for row in top_rows:
+        row['product'] = products_by_id.get(row['product_id'])
+
     sales_labels, sales_values = six_month_sales(paid_orders)
+    _, last_year_values = six_month_sales(paid_orders, years_back=1)
+    hour = timezone.localtime().hour
 
     return render(request, 'dashboard/dashboard.html', {
-        'revenue': paid_orders.aggregate(total=Sum('total'))['total'] or 0,
-        'orders_count': Order.objects.count(),
-        'customers_count': User.objects.filter(is_staff=False).count(),
-        'products_count': Product.objects.count(),
-        'low_stock': Product.objects.filter(stock__lte=5).order_by('stock')[:10],
-        'stock_items': Product.objects.order_by('stock', 'name')[:5],
-        'orders': Order.objects.select_related('user').order_by('-created_at')[:6],
-        'unread_messages': CustomerMessage.objects.filter(replied=False).count(),
-        'top_products': OrderItem.objects.values('product__name').annotate(sold=Sum('quantity')).order_by('-sold')[:4],
+        'greeting': 'morning' if hour < 12 else 'afternoon' if hour < 18 else 'evening',
+        'first_name': request.user.first_name or request.user.username,
+        'total_customers': customers.count(),
+        'customers_change': _change_percent(
+            customers.filter(date_joined__date__gte=this_start).count(),
+            customers.filter(date_joined__date__gte=last_start, date_joined__date__lt=this_start).count(),
+        ),
+        'orders_total': all_orders.count(),
+        'orders_change': _change_percent(all_orders.filter(**this_month).count(), all_orders.filter(**last_month).count()),
+        'revenue_total': revenue_total,
+        'revenue_change': _change_percent(revenue_this, revenue_last),
+        'average_order': round(revenue_total / paid_count) if paid_count else 0,
+        'average_change': _change_percent(average_this, average_last),
+        'category_rows': category_rows,
+        'category_labels': [row['name'] for row in category_rows],
+        'category_values': [float(row['revenue']) for row in category_rows],
+        'top_category': category_rows[0] if category_rows else None,
+        'orders': Order.objects.select_related('user', 'payment').annotate(item_count=Count('items')).order_by('-created_at')[:6],
+        'top_products': top_rows,
+        'top_sold': top_rows[0]['sold'] if top_rows else 0,
+        'low_stock': Product.objects.select_related('category').filter(stock__lte=5).order_by('stock', 'name')[:5],
         'sales_labels': sales_labels,
         'sales_values': sales_values,
+        'last_year_values': last_year_values,
     })
 
 
@@ -410,7 +480,7 @@ def website(request):
             'business_name', 'brand_slogan', 'logo_url', 'footer_text',
             'hero_badge', 'hero_title', 'hero_highlight', 'hero_description',
             'hero_image_url', 'hero_caption', 'about_title', 'about_text',
-            'phone', 'email', 'address', 'building', 'ceo_name', 'map_query',
+            'phone', 'email', 'address', 'building', 'ceo_name',
             'facebook_url', 'instagram_url', 'whatsapp_url',
         ):
             setattr(settings, field, request.POST.get(field, getattr(settings, field, '')))

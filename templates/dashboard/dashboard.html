@@ -1,175 +1,300 @@
 {% extends 'dashboard/base.html' %}
-{% block title %}Admin Dashboard{% endblock %}
+{% load humanize %}
+{% block title %}Dashboard{% endblock %}
 {% block content %}
 <style>
-  .ad-kpi { border: 0; border-radius: 14px; color: #fff; padding: 20px; min-height: 120px; position: relative; overflow: hidden; }
-  .ad-kpi small { opacity: .85; font-size: .9rem; }
-  .ad-kpi h3 { font-weight: 700; margin: 4px 0 6px; }
-  .ad-kpi .ad-icon { position: absolute; right: 18px; top: 18px; font-size: 2.2rem; opacity: .35; }
-  .ad-kpi .ad-note { font-size: .8rem; opacity: .9; }
-  .ad-blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
-  .ad-green { background: linear-gradient(135deg, #16a34a, #15803d); }
-  .ad-purple { background: linear-gradient(135deg, #7c3aed, #6d28d9); }
-  .ad-orange { background: linear-gradient(135deg, #f59e0b, #ea580c); }
-  .ad-card { border: 0; border-radius: 14px; box-shadow: 0 6px 20px rgba(25,55,95,.08); background: #fff; padding: 20px; height: 100%; }
-  .ad-card h5 { font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
-  .ad-card .ad-link { font-size: .85rem; text-decoration: none; }
-  .ad-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eef2f7; }
-  .ad-row:last-child { border-bottom: 0; }
-  .ad-thumb { width: 42px; height: 42px; border-radius: 10px; background: #eef4ff; color: #2563eb; display: grid; place-items: center; font-size: 1.2rem; flex-shrink: 0; }
-  .ad-badge { font-size: .75rem; font-weight: 600; padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
-  .ad-ok { background: #dcfce7; color: #166534; }
-  .ad-warn { background: #fef3c7; color: #92400e; }
-  .ad-bad { background: #fee2e2; color: #991b1b; }
-  .ad-info { background: #dbeafe; color: #1e40af; }
-  .ad-bar { height: 6px; background: #e5edf7; border-radius: 999px; overflow: hidden; margin-top: 6px; }
-  .ad-bar span { display: block; height: 100%; background: #2563eb; border-radius: 999px; }
-  .ad-promo { border-radius: 14px; background: linear-gradient(120deg, #1e3a8a, #2563eb); color: #fff; padding: 28px; height: 100%; display: flex; flex-direction: column; justify-content: center; }
-  .ad-promo h4 { font-weight: 800; }
-  .ad-promo .ad-yellow { background: #facc15; color: #111827; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 18px; text-decoration: none; align-self: flex-start; margin-top: 14px; }
-  .ad-chart-wrap { position: relative; height: 260px; }
-  html[data-theme="dark"] .ad-card { background: #111c2e; color: #e5edf7; }
-  html[data-theme="dark"] .ad-row { border-color: #223451; }
+  .db-kpi, .db-card { background: #fff; border: 1px solid #eef2f7; border-radius: 16px; box-shadow: 0 2px 10px rgba(15,23,42,.04); height: 100%; }
+  .db-kpi { padding: 18px 20px; }
+  .db-card { padding: 20px; }
+  .db-kpi-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .db-kpi-label { color: #64748b; font-size: .92rem; font-weight: 500; }
+  .db-kpi-value { font-size: 1.9rem; font-weight: 700; color: #0f172a; margin-top: 10px; line-height: 1.1; }
+  .db-kpi-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .db-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.1rem; flex-shrink: 0; }
+  .db-icon.blue { background: #eff6ff; color: #2563eb; }
+  .db-icon.green { background: #ecfdf5; color: #16a34a; }
+  .db-change { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; font-weight: 600; padding: 3px 8px; border-radius: 8px; }
+  .db-change.up { background: #dcfce7; color: #15803d; }
+  .db-change.down { background: #fee2e2; color: #b91c1c; }
+  .db-change.neutral { background: #f1f5f9; color: #475569; }
+  .db-vs { color: #94a3b8; font-size: .8rem; }
+  .db-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .db-card-title { font-weight: 700; font-size: 1.05rem; color: #0f172a; margin: 0; }
+  .db-card-sub { color: #94a3b8; font-size: .85rem; margin: 2px 0 0; }
+  .db-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: .85rem; color: #475569; }
+  .db-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .db-chip { font-size: .8rem; font-weight: 600; padding: 6px 12px; border-radius: 10px; background: #f1f5f9; color: #475569; }
+  .db-tabs { display: inline-flex; background: #f1f5f9; border-radius: 10px; padding: 4px; gap: 2px; }
+  .db-tabs button { border: 0; background: transparent; padding: 6px 12px; border-radius: 8px; font-size: .85rem; font-weight: 600; color: #64748b; }
+  .db-tabs button.active { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(15,23,42,.1); }
+  .db-chart { position: relative; height: 280px; }
+  .db-donut { position: relative; height: 220px; }
+  .db-donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; text-align: center; }
+  .db-donut-center strong { font-size: 1.8rem; color: #0f172a; line-height: 1; }
+  .db-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: .92rem; }
+  .db-row:last-child { border-bottom: 0; }
+  .db-cat-icon { width: 32px; height: 32px; border-radius: 9px; background: #f1f5f9; display: inline-grid; place-items: center; font-size: 1rem; flex-shrink: 0; }
+  .db-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+  .db-item:last-child { border-bottom: 0; }
+  .db-item-img { width: 48px; height: 48px; border-radius: 12px; background: #eff6ff; color: #2563eb; display: grid; place-items: center; overflow: hidden; flex-shrink: 0; font-size: 1.2rem; }
+  .db-item-img img { width: 100%; height: 100%; object-fit: cover; }
+  .db-table thead th { background: #f8fafc; color: #64748b; font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; border: 0; white-space: nowrap; }
+  .db-table td { vertical-align: middle; border-color: #f1f5f9; font-size: .92rem; }
+  .db-avatar { width: 36px; height: 36px; border-radius: 10px; display: inline-grid; place-items: center; color: #fff; font-weight: 700; font-size: .85rem; flex-shrink: 0; }
+  .db-avatar.blue { background: #2563eb; }
+  .db-avatar.green { background: #16a34a; }
+  .db-pill { font-size: .75rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; display: inline-block; }
+  .st-delivered, .pay-paid { background: #dcfce7; color: #166534; }
+  .st-confirmed, .pay-pending, .stock-low { background: #dbeafe; color: #1e40af; }
+  .st-pending { background: #e0f2fe; color: #0369a1; }
+  .st-cancelled, .pay-failed, .stock-out { background: #f1f5f9; color: #475569; }
+  .db-bar { height: 8px; border-radius: 999px; background: #eef2f7; overflow: hidden; }
+  .db-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563eb, #16a34a); }
+  html[data-theme="dark"] .db-kpi, html[data-theme="dark"] .db-card { background: #111c2e; border-color: #223451; color: #e5edf7; }
+  html[data-theme="dark"] .db-kpi-value, html[data-theme="dark"] .db-card-title, html[data-theme="dark"] .db-donut-center strong { color: #e5edf7; }
+  html[data-theme="dark"] .db-kpi-label, html[data-theme="dark"] .db-card-sub, html[data-theme="dark"] .db-vs { color: #94a3b8; }
+  html[data-theme="dark"] .db-table thead th { background: #0f1a2d; color: #94a3b8; }
+  html[data-theme="dark"] .db-table td, html[data-theme="dark"] .db-row, html[data-theme="dark"] .db-item { border-color: #223451; }
+  html[data-theme="dark"] .db-tabs { background: #0f1a2d; }
+  html[data-theme="dark"] .db-tabs button.active { background: #223451; color: #e5edf7; }
+  html[data-theme="dark"] .db-chip, html[data-theme="dark"] .db-change.neutral, html[data-theme="dark"] .db-cat-icon { background: #223451; color: #cbd5e1; }
+  html[data-theme="dark"] .db-bar { background: #223451; }
 </style>
 
-<div class="d-flex justify-content-between align-items-end mb-4">
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
   <div>
-    <h2 class="fw-bold mb-1">Dashboard</h2>
-    <p class="text-muted mb-0">Welcome back! Here is what is happening with your store.</p>
+    <h2 class="fw-bold mb-1">Good {{ greeting }}, {{ first_name }} 👋</h2>
+    <p class="text-muted mb-0">Sales, stock and orders for AERIAL ELECTRONICS today.</p>
   </div>
-  <div class="d-flex gap-2">
-    <a class="btn btn-outline-secondary btn-sm" href="{% url 'admin_orders' %}"><i class="bi bi-bag-check"></i> Orders</a>
-    <a class="btn btn-primary btn-sm" href="{% url 'admin_inventory' %}"><i class="bi bi-plus-lg"></i> Add product</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn ad-btn ad-btn-outline" href="{% url 'admin_reports' %}"><i class="bi bi-bar-chart-line"></i> Reports</a>
+    <a class="btn ad-btn ad-btn-blue" href="{% url 'admin_inventory' %}"><i class="bi bi-plus-lg"></i> Add product</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="db-kpi">
+      <div class="db-kpi-top"><span class="db-kpi-label">Total customers</span><span class="db-icon blue"><i class="bi bi-people"></i></span></div>
+      <div class="db-kpi-value">{{ total_customers|intcomma }}</div>
+      <div class="db-kpi-foot">{% include 'dashboard/_change.html' with change=customers_change %}<span class="db-vs">new sign-ups vs last month</span></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="db-kpi">
+      <div class="db-kpi-top"><span class="db-kpi-label">Total orders</span><span class="db-icon green"><i class="bi bi-bag-check"></i></span></div>
+      <div class="db-kpi-value">{{ orders_total|intcomma }}</div>
+      <div class="db-kpi-foot">{% include 'dashboard/_change.html' with change=orders_change %}<span class="db-vs">vs last month</span></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="db-kpi">
+      <div class="db-kpi-top"><span class="db-kpi-label">Paid revenue</span><span class="db-icon blue"><i class="bi bi-cash-stack"></i></span></div>
+      <div class="db-kpi-value">RWF {{ revenue_total|intcomma }}</div>
+      <div class="db-kpi-foot">{% include 'dashboard/_change.html' with change=revenue_change %}<span class="db-vs">vs last month</span></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="db-kpi">
+      <div class="db-kpi-top"><span class="db-kpi-label">Average order</span><span class="db-icon green"><i class="bi bi-graph-up-arrow"></i></span></div>
+      <div class="db-kpi-value">RWF {{ average_order|intcomma }}</div>
+      <div class="db-kpi-foot">{% include 'dashboard/_change.html' with change=average_change %}<span class="db-vs">vs last month</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="db-card">
+      <div class="db-card-head">
+        <div>
+          <h5 class="db-card-title">Revenue overview</h5>
+          <p class="db-card-sub">Paid sales for the last six months, against the same months last year</p>
+        </div>
+        <div class="db-legend">
+          <span><span class="db-dot" style="background:#2563eb"></span>Last 6 months</span>
+          <span><span class="db-dot" style="background:#16a34a"></span>Same months last year</span>
+        </div>
+      </div>
+      <div class="db-chart"><canvas id="salesChart" role="img" aria-label="Paid sales for the last six months compared with the same months last year"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="db-card">
+      <div class="db-card-head">
+        <div>
+          <h5 class="db-card-title">Sales by category</h5>
+          <p class="db-card-sub">Share of paid revenue</p>
+        </div>
+        <span class="db-chip">All time</span>
+      </div>
+      <div class="db-donut">
+        <canvas id="categoryChart" role="img" aria-label="Paid sales by product category"></canvas>
+        <div class="db-donut-center">
+          {% if top_category %}<strong>{{ top_category.percent }}%</strong><span class="db-card-sub">{{ top_category.name }}</span>{% else %}<strong>0%</strong><span class="db-card-sub">no sales yet</span>{% endif %}
+        </div>
+      </div>
+      <div class="mt-3">
+        {% for row in category_rows %}
+        <div class="db-row">
+          <span class="d-flex align-items-center gap-2"><span class="db-cat-icon" style="color:{{ row.color }}"><i class="bi bi-{{ row.icon }}"></i></span>{{ row.name }}</span>
+          <span class="text-end"><strong>{{ row.percent }}%</strong><div class="ad-muted">RWF {{ row.revenue|intcomma }}</div></span>
+        </div>
+        {% empty %}
+        <p class="text-muted mb-0">Category sales appear after the first paid order.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="db-card mb-4">
+  <div class="db-card-head">
+    <div>
+      <h5 class="db-card-title">Recent orders</h5>
+      <p class="db-card-sub">The six latest orders from customers</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <div class="db-tabs" role="group" aria-label="Filter recent orders">
+        <button type="button" class="active" data-filter="all">All</button>
+        <button type="button" data-filter="open">Open</button>
+        <button type="button" data-filter="delivered">Delivered</button>
+        <button type="button" data-filter="cancelled">Cancelled</button>
+      </div>
+      <a class="btn btn-sm ad-btn ad-btn-outline" href="{% url 'admin_orders' %}"><i class="bi bi-funnel"></i> Filter</a>
+      <a class="btn btn-sm ad-btn ad-btn-blue" href="{% url 'admin_orders' %}">View all <i class="bi bi-arrow-up-right"></i></a>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table db-table mb-0" id="recentOrders">
+      <thead><tr><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Order status</th><th>Payment</th><th>Date</th><th></th></tr></thead>
+      <tbody>
+      {% for order in orders %}
+        <tr data-status="{% if order.status == 'pending' or order.status == 'confirmed' %}open{% else %}{{ order.status }}{% endif %}">
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <span class="db-avatar {% cycle 'blue' 'green' %}">{{ order.customer_name|default:order.user.username|slice:":1"|upper }}</span>
+              <div><strong>{{ order.customer_name|default:order.user.username }}</strong><div class="ad-muted">#{{ order.id }}</div></div>
+            </div>
+          </td>
+          <td>{{ order.phone }}</td>
+          <td>{{ order.item_count }} {{ order.item_count|pluralize:"item,items" }}</td>
+          <td><strong>RWF {{ order.total|intcomma }}</strong></td>
+          <td><span class="db-pill st-{{ order.status }}">{{ order.get_status_display }}</span></td>
+          <td><span class="db-pill pay-{% if order.payment_status == 'paid' %}paid{% elif order.payment_status == 'failed' %}failed{% else %}pending{% endif %}">{{ order.get_payment_status_display }}</span></td>
+          <td>{{ order.created_at|date:'d M Y' }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-light border" href="{% url 'admin_orders' %}" aria-label="Open order #{{ order.id }} in Orders"><i class="bi bi-three-dots"></i></a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No orders yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
   </div>
 </div>
 
 <div class="row g-3">
-  <div class="col-6 col-xl-3">
-    <div class="ad-kpi ad-blue"><i class="bi bi-cart3 ad-icon"></i><small>Total sales</small><h3>RWF {{ revenue|floatformat:0 }}</h3><div class="ad-note"><i class="bi bi-check-circle"></i> Paid orders</div></div>
-  </div>
-  <div class="col-6 col-xl-3">
-    <div class="ad-kpi ad-green"><i class="bi bi-bag ad-icon"></i><small>Total orders</small><h3>{{ orders_count }}</h3><div class="ad-note"><i class="bi bi-receipt"></i> All time</div></div>
-  </div>
-  <div class="col-6 col-xl-3">
-    <div class="ad-kpi ad-purple"><i class="bi bi-people ad-icon"></i><small>Total customers</small><h3>{{ customers_count }}</h3><div class="ad-note"><i class="bi bi-person-check"></i> Registered accounts</div></div>
-  </div>
-  <div class="col-6 col-xl-3">
-    <div class="ad-kpi ad-orange"><i class="bi bi-box-seam ad-icon"></i><small>Total products</small><h3>{{ products_count }}</h3><div class="ad-note"><i class="bi bi-chat"></i> {{ unread_messages }} unread messages</div></div>
-  </div>
-</div>
-
-<div class="row g-3 mt-1">
-  <div class="col-lg-8">
-    <div class="ad-card">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <h5 class="mb-0"><i class="bi bi-bar-chart-line text-primary"></i> Sales overview</h5>
-        <span class="small text-muted">Last 6 months</span>
-      </div>
-      <div class="ad-chart-wrap"><canvas id="salesChart" aria-label="Sales for the last six months" role="img"></canvas></div>
-    </div>
-  </div>
-  <div class="col-lg-4">
-    <div class="ad-card">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <h5 class="mb-0"><i class="bi bi-bag-check text-primary"></i> Recent orders</h5>
-        <a class="ad-link" href="{% url 'admin_orders' %}">View all</a>
-      </div>
-      {% for order in orders %}
-      <div class="ad-row">
+  <div class="col-lg-6">
+    <div class="db-card">
+      <div class="db-card-head">
         <div>
-          <strong>#{{ order.id }}</strong> <span class="text-muted small">{{ order.user.first_name|default:order.user.username }}</span>
-          <div class="small text-muted">{{ order.created_at|date:"d M Y, H:i" }}</div>
+          <h5 class="db-card-title">Best sellers</h5>
+          <p class="db-card-sub">Units sold in paid orders</p>
         </div>
-        <div class="text-end">
-          <div class="fw-bold">RWF {{ order.total|floatformat:0 }}</div>
-          {% if order.payment_status == 'paid' %}<span class="ad-badge ad-ok">Paid</span>{% elif order.payment_status == 'failed' %}<span class="ad-badge ad-bad">Failed</span>{% else %}<span class="ad-badge ad-warn">Pending</span>{% endif %}
-        </div>
-      </div>
-      {% empty %}
-      <p class="text-muted mb-0">No orders yet.</p>
-      {% endfor %}
-    </div>
-  </div>
-</div>
-
-<div class="row g-3 mt-1">
-  <div class="col-lg-4">
-    <div class="ad-card">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <h5 class="mb-0"><i class="bi bi-trophy text-warning"></i> Top products</h5>
-        <a class="ad-link" href="{% url 'admin_inventory' %}">View all</a>
+        <a class="btn btn-sm ad-btn ad-btn-outline" href="{% url 'admin_inventory' %}">All products</a>
       </div>
       {% for item in top_products %}
-      <div class="ad-row d-block">
-        <div class="d-flex justify-content-between"><span>{{ item.product__name }}</span><strong>{{ item.sold }} sold</strong></div>
-        <div class="ad-bar"><span style="width: {% widthratio item.sold top_products.0.sold 100 %}%"></span></div>
-      </div>
-      {% empty %}
-      <p class="text-muted mb-0">Sales will appear here after the first paid order.</p>
-      {% endfor %}
-    </div>
-  </div>
-  <div class="col-lg-4">
-    <div class="ad-card">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <h5 class="mb-0"><i class="bi bi-boxes text-primary"></i> Stock status</h5>
-        <a class="ad-link" href="{% url 'admin_inventory' %}">View all</a>
-      </div>
-      {% for product in stock_items %}
-      <div class="ad-row">
-        <span>{{ product.name }}</span>
-        <div class="text-end">
-          {% if product.stock == 0 %}<span class="ad-badge ad-bad">Out of stock</span>
-          {% elif product.stock <= 5 %}<span class="ad-badge ad-warn">Low stock</span>
-          {% else %}<span class="ad-badge ad-ok">In stock</span>{% endif %}
-          <div class="small text-muted">{{ product.stock }} units</div>
+      <div class="db-item">
+        <span class="db-item-img">{% if item.product.image_url %}<img src="{{ item.product.image_url }}" alt="">{% elif item.product.image %}<img src="{{ item.product.image.url }}" alt="">{% else %}<i class="bi bi-cpu"></i>{% endif %}</span>
+        <div class="flex-grow-1">
+          <strong>{{ item.product.name }}</strong>
+          <div class="db-bar mt-2"><span style="width: {% widthratio item.sold top_sold 100 %}%"></span></div>
         </div>
+        <div class="text-end"><strong>{{ item.sold|intcomma }}</strong><div class="ad-muted">units</div></div>
       </div>
       {% empty %}
-      <p class="text-muted mb-0">No products yet.</p>
+      <p class="text-muted mb-0">Best sellers appear after the first paid order.</p>
       {% endfor %}
     </div>
   </div>
-  <div class="col-lg-4">
-    <div class="ad-promo">
-      <small class="opacity-75">AERIAL ELECTRONICS</small>
-      <h4 class="mt-1">Grow your business with AERIAL ELECTRONICS</h4>
-      <p class="mb-0 opacity-75">Quality products. Better service.</p>
-      <a class="ad-yellow" href="{% url 'admin_promotions' %}">Manage promotions <i class="bi bi-arrow-right"></i></a>
+  <div class="col-lg-6">
+    <div class="db-card">
+      <div class="db-card-head">
+        <div>
+          <h5 class="db-card-title">Low stock</h5>
+          <p class="db-card-sub">Products with 5 units or fewer to restock</p>
+        </div>
+        <a class="btn btn-sm ad-btn ad-btn-outline" href="{% url 'admin_inventory' %}">Manage</a>
+      </div>
+      {% for product in low_stock %}
+      <div class="db-item">
+        <span class="db-item-img">{% if product.image_url %}<img src="{{ product.image_url }}" alt="">{% elif product.image %}<img src="{{ product.image.url }}" alt="">{% else %}<i class="bi bi-{{ product.category.icon|default:'cpu' }}"></i>{% endif %}</span>
+        <div class="flex-grow-1">
+          <strong>{{ product.name }}</strong>
+          <div class="ad-muted">{{ product.category.name }}</div>
+        </div>
+        {% if product.stock <= 0 %}<span class="db-pill stock-out">Out of stock</span>{% else %}<span class="db-pill stock-low">{{ product.stock }} left</span>{% endif %}
+      </div>
+      {% empty %}
+      <p class="text-muted mb-0">Every product is well stocked.</p>
+      {% endfor %}
     </div>
   </div>
 </div>
 
 {{ sales_labels|json_script:"sales-labels" }}
 {{ sales_values|json_script:"sales-values" }}
+{{ last_year_values|json_script:"last-year-values" }}
+{{ category_labels|json_script:"category-labels" }}
+{{ category_values|json_script:"category-values" }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 (function () {
-  const canvas = document.getElementById('salesChart');
-  if (!canvas || !window.Chart) return;
-  const labels = JSON.parse(document.getElementById('sales-labels').textContent);
-  const values = JSON.parse(document.getElementById('sales-values').textContent);
-  new Chart(canvas, {
-    type: 'line',
-    data: {
-      labels: labels,
-      datasets: [{
-        label: 'Sales (RWF)',
-        data: values,
-        borderColor: '#2563eb',
-        backgroundColor: 'rgba(37,99,235,.12)',
-        fill: true,
-        tension: .4,
-        pointRadius: 4,
-        pointBackgroundColor: '#2563eb'
-      }]
-    },
-    options: {
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: { y: { beginAtZero: true, ticks: { callback: v => Number(v).toLocaleString() } } }
+  const read = id => JSON.parse(document.getElementById(id).textContent);
+
+  if (window.Chart) {
+    const salesCanvas = document.getElementById('salesChart');
+    if (salesCanvas) {
+      new Chart(salesCanvas, {
+        type: 'line',
+        data: {
+          labels: read('sales-labels'),
+          datasets: [
+            { label: 'Last 6 months', data: read('sales-values'), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.10)', fill: true, tension: .4, pointRadius: 3, pointBackgroundColor: '#2563eb' },
+            { label: 'Same months last year', data: read('last-year-values'), borderColor: '#16a34a', borderDash: [6, 6], fill: false, tension: .4, pointRadius: 0 }
+          ]
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { callback: v => Number(v).toLocaleString() } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
     }
-  });
+    const categoryCanvas = document.getElementById('categoryChart');
+    if (categoryCanvas) {
+      new Chart(categoryCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: read('category-labels'),
+          datasets: [{ data: read('category-values'), backgroundColor: ['#2563eb', '#16a34a', '#60a5fa', '#86efac', '#1e3a8a'], borderWidth: 0 }]
+        },
+        options: { cutout: '72%', maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+  }
+
+  const tabs = document.querySelectorAll('[data-filter]');
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    const filter = tab.dataset.filter;
+    tabs.forEach(t => t.classList.toggle('active', t === tab));
+    document.querySelectorAll('#recentOrders tbody tr[data-status]').forEach(row => {
+      row.hidden = filter !== 'all' && row.dataset.status !== filter;
+    });
+  }));
 })();
 </script>
 {% endblock %}

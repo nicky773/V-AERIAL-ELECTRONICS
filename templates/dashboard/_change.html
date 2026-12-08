@@ -1,0 +1,1 @@
+{% if change is None %}<span class="db-change neutral">No data last month</span>{% elif change < 0 %}<span class="db-change down"><i class="bi bi-arrow-down-right"></i> {{ change|floatformat:1 }}%</span>{% else %}<span class="db-change up"><i class="bi bi-arrow-up-right"></i> +{{ change|floatformat:1 }}%</span>{% endif %}
