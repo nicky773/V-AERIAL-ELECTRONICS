@@ -159,10 +159,6 @@ iframe.goog-te-banner-frame { display:none !important; visibility:hidden !import
 .auth-form .input-group .btn { min-height: 48px; }
 /* Header buttons keep one-line labels on laptop and desktop widths. */
 @media (min-width: 1200px) { .navbar .btn { white-space: nowrap; } }
-/* Laptops between 992px and 1199px: the header has no room for the second language picker (Google Translate stays). */
-@media (min-width: 992px) and (max-width: 1199.98px) { .navbar .aerial-language-select { display: none !important; } }
-/* Wide screens: the custom picker drives Google's dropdown, so Google's own copy stays hidden there. */
-@media (min-width: 1200px) { .navbar #google_translate_element { display: none !important; } }
 .auth-eyebrow { color: #0d6efd; font-size: .76rem; font-weight: 700; letter-spacing: .12em; }
 .auth-form .form-control { min-height: 48px; }
 .auth-submit { min-height: 48px; font-weight: 600; }

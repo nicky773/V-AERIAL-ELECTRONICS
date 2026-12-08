@@ -165,14 +165,7 @@
       <button class="btn btn-light border d-lg-none" type="button" id="adminMenuToggle" aria-label="Open menu"><i class="bi bi-list fs-5"></i></button>
       <span class="small fw-semibold text-muted">AERIAL ADMIN</span>
       <div class="spacer"></div>
-      <select class="form-select form-select-sm aerial-language-select d-none d-md-block" aria-label="Choose language" style="width:150px">
-        <option value="en">English</option>
-        <option value="rw">Kinyarwanda</option>
-        <option value="fr">Français</option>
-        <option value="sw">Kiswahili</option>
-        <option value="lg">Luganda</option>
-        <option value="ar">العربية</option>
-      </select>
+      <div id="google_translate_element" aria-label="Language translation" class="d-none d-md-block"></div>
       <button class="admin-icon-btn themeToggle" type="button" title="Switch light or dark mode"><i class="bi bi-moon-stars"></i></button>
       <a class="admin-icon-btn" href="{% url 'admin_messages' %}" aria-label="Messages">
         <i class="bi bi-bell"></i>
@@ -189,7 +182,6 @@
     </main>
   </div>
 </div>
-<div id="google_translate_element" class="d-none"></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 (function(){
@@ -200,25 +192,9 @@
  const toggle=document.getElementById('adminMenuToggle'), sidebar=document.getElementById('adminSidebar');
  if(toggle&&sidebar){toggle.addEventListener('click',()=>sidebar.classList.toggle('open'));}
 })();
-document.querySelectorAll('.aerial-language-select').forEach(select=>{
- const translated=document.cookie.match(/(?:^|; )googtrans=\/en\/([a-z]+)/);
- const savedLanguage=translated?translated[1]:(localStorage.getItem('aerial-language') || 'en');
- select.value=[...select.options].some(o=>o.value===savedLanguage)?savedLanguage:'en';
- localStorage.setItem('aerial-language',select.value);
- select.addEventListener('change',()=>{
-  const language=select.value;
-  localStorage.setItem('aerial-language',language);
-  const value=language==='en' ? '/en/en' : `/en/${language}`;
-  document.cookie=`googtrans=${value}; path=/`;
-  document.cookie=`googtrans=${value}; domain=.${location.hostname}; path=/`;
-  const googleSelect=document.querySelector('.goog-te-combo');
-  if(googleSelect){googleSelect.value=language;googleSelect.dispatchEvent(new Event('change'));}
-  else {location.reload();}
- });
-});
 </script>
 <script type="text/javascript">
-function googleTranslateElementInit(){new google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'en,rw,fr,sw,lg,ar',layout:google.translate.TranslateElement.InlineLayout.HORIZONTAL,autoDisplay:false},'google_translate_element')}
+function googleTranslateElementInit(){new google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'en,fr,ab,ace,ach,aa,af,sq,de,alz,am,ar,hy,as,av,awa,ay,az,ba,ban,bal,bm,bci,eu,btx,bts,bbc,bem,bn,bew,bho,bik,be,bs,bua,br,bg,yue,ca,ceb,ch,ny,zh-CN,zh-TW,chk,si,ko,co,ht,mfe,crs,hr,da,fa-AF,din,dyu,dv,doi,dov,dz,es,eo,et,ee,fo,fj,fi,fon,fr-CA,fur,fy,gaa,gd,gl,cy,ka,el,gn,gu,cnh,ha,haw,iw,hil,hi,hmn,hu,hrx,iba,ig,ilo,id,iu-Latn,iu,ga,is,it,ja,jw,kac,kl,kn,kr,kk,kha,km,cgg,kg,rw,ky,ktu,trp,kv,gom,kri,ku,ckb,lo,ltg,la,lv,lij,li,ln,lt,lmo,lg,luo,lb,mak,mk,mad,mai,ms-Arab,ms,ml,mg,mt,mam,gv,mi,mr,chm,mh,mwr,yua,mni-Mtei,min,lus,mn,my,nhe,ndc-ZW,nr,nl,ne,new,bm-Nkoo,no,nus,oc,or,om,os,udm,ug,uz,ps,pam,pag,pa,pa-Arab,pap,jam,fa,ff,tl,pl,pt,pt-PT,kek,qu,rom,ro,rn,ru,se,sm,sg,sa,sat-Latn,sat,nso,sr,st,shn,sn,scn,szl,sd,sk,sl,so,su,sus,sv,sw,ss,tg,ty,ber-Latn,ber,ta,tt,crh,crh-Latn,cs,ce,cv,te,tet,th,bo,ti,tiv,tpi,to,tcy,tyv,lua,ts,tn,tum,tr,tk,ak,uk,ur,ve,vec,vi,war,wo,xh,sah,yi,yo,zap,zu',layout:google.translate.TranslateElement.InlineLayout.HORIZONTAL,autoDisplay:false},'google_translate_element')}
 </script>
 <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>
