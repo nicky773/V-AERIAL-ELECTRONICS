@@ -29,6 +29,13 @@ class HomeHeroImageTests(TestCase):
         self.assertIn('aerial-logo.png', self.hero_src())
         self.assertIn('class="hero-device-image hero-device-logo"', html)
 
-    def test_default_photo_is_used_when_there_is_no_upload_or_logo(self):
+    def test_built_in_hero_picture_is_used_when_nothing_is_uploaded(self):
         self.set_images()
-        self.assertIn('unsplash', self.hero_src())
+        self.assertIn('hero-logo.jpg', self.hero_src())
+
+    def test_a_custom_hero_photo_url_is_used_when_one_is_set(self):
+        self.set_images()
+        settings = SiteSettings.get_settings()
+        settings.hero_image_url = 'https://example.com/custom-hero.jpg'
+        settings.save()
+        self.assertEqual(self.hero_src(), 'https://example.com/custom-hero.jpg')
