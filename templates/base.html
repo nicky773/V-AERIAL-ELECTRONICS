@@ -136,6 +136,6 @@ document.querySelectorAll('img[data-fallback]').forEach(img => {
 })();
 </script>
 {% if request.path|slice:":12" != "/admin-panel" %}<a href="{{ whatsapp_link }}" class="aerial-whatsapp" target="_blank" rel="noopener" aria-label="Chat with AERIAL ELECTRONICS on WhatsApp"><i class="bi bi-whatsapp"></i></a>
-<style>.aerial-whatsapp{position:fixed;right:18px;bottom:18px;width:56px;height:56px;border-radius:50%;background:#1c6ed5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.7rem;box-shadow:0 6px 18px rgba(0,0,0,.2);z-index:1040}.aerial-whatsapp:hover{color:#fff}@media (max-width:767.98px){.aerial-whatsapp{bottom:76px}}</style>{% endif %}
+<style>.aerial-whatsapp{position:fixed;left:18px;bottom:18px;width:56px;height:56px;border-radius:50%;background:#1c6ed5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.7rem;box-shadow:0 6px 18px rgba(0,0,0,.2);z-index:1040}.aerial-whatsapp:hover{color:#fff}@media (max-width:767.98px){.aerial-whatsapp{bottom:76px}}</style>{% endif %}
 </body>
 </html>
