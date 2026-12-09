@@ -52,7 +52,7 @@ document.querySelectorAll('[data-loading-form]').forEach(form => form.addEventLi
     <div class="ai-header"><div><strong>AERIAL AI Assistant</strong><div class="small opacity-75">English · Kinyarwanda · Français · Kiswahili</div></div><button id="aiClose" class="btn btn-sm text-white" type="button" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
     <div class="ai-language"><label for="aiLanguage">Language</label><select id="aiLanguage" class="form-select form-select-sm"><option value="auto">Auto</option><option value="en">English</option><option value="rw">Kinyarwanda</option><option value="fr">Français</option><option value="sw">Kiswahili</option></select></div>
     <div id="aiMessages" class="ai-messages"><div class="ai-message ai-bot">Hello! Ask me how to browse products, use the cart, pay with MTN Mobile Money, track an order, or print an invoice.</div></div>
-    <form id="aiForm" class="ai-form"><input id="aiInput" class="form-control" placeholder="Ask in any language..." autocomplete="off" required><button class="btn btn-primary" type="submit"><i class="bi bi-send"></i></button></form>
+    <form id="aiForm" class="ai-form">{% csrf_token %}<input id="aiInput" class="form-control" placeholder="Ask in any language..." autocomplete="off" required><button class="btn btn-primary" type="submit"><i class="bi bi-send"></i></button></form>
   </div>
 </div>
 
