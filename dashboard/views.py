@@ -115,6 +115,7 @@ def dashboard(request):
 
     return render(request, 'dashboard/dashboard.html', {
         'greeting': 'morning' if hour < 12 else 'afternoon' if hour < 18 else 'evening',
+        'low_stock': Product.objects.filter(stock__lte=3).order_by('stock', 'name')[:8],
         'first_name': request.user.first_name or request.user.username,
         'total_customers': customers.count(),
         'customers_change': _change_percent(

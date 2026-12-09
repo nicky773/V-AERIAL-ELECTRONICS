@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Category, Product, Promotion, SiteSettings
+from .models import Category, NewsletterSubscriber, Product, Promotion, Review, SiteSettings, StockAlert
 
 
 @admin.register(SiteSettings)
@@ -15,3 +15,6 @@ class SiteSettingsAdmin(admin.ModelAdmin):
 admin.site.register(Category)
 admin.site.register(Product)
 admin.site.register(Promotion)
+admin.site.register(Review)
+admin.site.register(StockAlert)
+admin.site.register(NewsletterSubscriber)

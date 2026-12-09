@@ -331,4 +331,5 @@
   }));
 })();
 </script>
+<div class="row g-3 mb-4"><div class="col-12"><div class="db-card"><div class="db-card-head"><div><h5 class="db-card-title">Low stock</h5><p class="db-card-sub">Products with 3 or fewer units left</p></div></div>{% for product in low_stock %}<div class="d-flex justify-content-between align-items-center py-2 border-bottom"><span>{{ product.name }}</span><span class="badge {% if product.stock == 0 %}bg-primary{% else %}bg-info text-dark{% endif %}">{{ product.stock }} left</span></div>{% empty %}<p class="text-muted mb-0">Every product has enough stock.</p>{% endfor %}</div></div></div>
 {% endblock %}

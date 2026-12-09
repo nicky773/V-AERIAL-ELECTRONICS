@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 import requests
 
 from .models import Cart, Category, Product, Promotion, SiteSettings
+from . import features
 from messaging.models import CustomerMessage
 from orders.models import Order, OrderItem
 from payments.models import Payment
@@ -27,29 +28,15 @@ def home(request):
 
 
 def product_list(request):
-    products = Product.objects.filter(stock__gt=0)
-    query = request.GET.get('q', '')
-    category = request.GET.get('category', '')
-    min_price = request.GET.get('min_price', '')
-    max_price = request.GET.get('max_price', '')
-    if query:
-        products = products.filter(Q(name__icontains=query) | Q(description__icontains=query))
-    if category:
-        products = products.filter(category__slug=category)
-    if min_price:
-        products = products.filter(price__gte=min_price)
-    if max_price:
-        products = products.filter(price__lte=max_price)
-    return render(request, 'store/products.html', {
-        'products': products,
-        'categories': Category.objects.all(),
-    })
+    return render(request, 'store/products.html', features.product_list_context(request))
 
 
 def product_detail(request, slug):
     product = get_object_or_404(Product, slug=slug)
     related = Product.objects.filter(category=product.category).exclude(id=product.id)[:4]
-    return render(request, 'store/product_detail.html', {'product': product, 'related': related})
+    context = features.product_page_context(request, product)
+    context['related'] = related
+    return render(request, 'store/product_detail.html', context)
 
 
 def add_to_cart(request, product_id):
@@ -63,7 +50,7 @@ def add_to_cart(request, product_id):
             item, created = Cart.objects.get_or_create(user=request.user, product=product)
             if not created:
                 item.quantity += 1
-                item.save(update_fields=['quantity'])
+                item.save(update_fields=['quantity', 'updated_at'])
         else:
             cart = request.session.get('cart', {})
             key = str(product_id)
@@ -106,7 +93,7 @@ def update_cart(request, item_id):
                     messages.error(request, 'No more units are available.')
                     return redirect('cart')
                 item.quantity += 1
-                item.save(update_fields=['quantity'])
+                item.save(update_fields=['quantity', 'updated_at'])
                 product.stock -= 1
                 product.save(update_fields=['stock'])
 
@@ -115,7 +102,7 @@ def update_cart(request, item_id):
                 if item.quantity < 1:
                     item.delete()
                 else:
-                    item.save(update_fields=['quantity'])
+                    item.save(update_fields=['quantity', 'updated_at'])
                 product = Product.objects.select_for_update().get(id=item.product_id)
                 product.stock += 1
                 product.save(update_fields=['stock'])

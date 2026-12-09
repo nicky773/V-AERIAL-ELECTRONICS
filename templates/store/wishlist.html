@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Wishlist | AERIAL ELECTRONICS{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <h1 class="fw-bold mb-4">Your wishlist</h1>
+  {% if items %}
+  <div class="row g-4">
+    {% for item in items %}
+    <div class="col-6 col-md-3"><div class="card product-card h-100 p-3">
+      <a class="text-decoration-none text-dark" href="{% url 'product_detail' item.product.slug %}"><small class="text-muted">{{ item.product.category.name }}</small><h6>{{ item.product.name }}</h6><span class="price">RWF {{ item.product.price|floatformat:0 }}</span></a>
+      <div class="mt-2">{% if item.product.stock > 0 %}<span class="badge bg-primary">In stock</span>{% else %}<span class="badge bg-secondary">Out of stock</span>{% endif %}</div>
+      <form method="post" action="{% url 'toggle_wishlist' item.product.id %}" class="mt-3">{% csrf_token %}<button class="btn btn-sm btn-outline-primary w-100"><i class="bi bi-heart-fill"></i> Remove</button></form>
+    </div></div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-muted">Your wishlist is empty. Tap the heart on any product to save it here.</p>
+  <a class="btn btn-primary" href="{% url 'products' %}">Browse products</a>
+  {% endif %}
+</div>
+{% endblock %}

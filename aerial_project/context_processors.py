@@ -1,8 +1,15 @@
+from django.conf import settings
+
+from store.features import whatsapp_link
 from store.models import SiteSettings
 
 
 def site_settings(request):
-    return {'site_settings': SiteSettings.get_settings()}
+    return {
+        'site_settings': SiteSettings.get_settings(),
+        'whatsapp_link': whatsapp_link(),
+        'analytics_id': settings.GOOGLE_ANALYTICS_ID,
+    }
 
 
 def admin_nav(request):

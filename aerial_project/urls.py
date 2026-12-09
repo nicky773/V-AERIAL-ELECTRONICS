@@ -24,6 +24,9 @@ from accounts import views as accounts
 from orders import views as orders
 from dashboard import views as dashboard
 from payments import views as payments
+from django.contrib.sitemaps.views import sitemap
+from store import features
+from store.sitemaps import ProductSitemap, StaticPagesSitemap
 
 urlpatterns = [
     path('django-admin/', admin.site.urls),
@@ -37,6 +40,15 @@ urlpatterns = [
     path('checkout/', store.checkout, name='checkout'),
     path('promotions/', store.promotions, name='promotions'),
     path('contact/', store.contact, name='contact'),
+    path('help/', features.help_page, name='help'),
+    path('track-order/', features.track_order, name='track_order'),
+    path('wishlist/', features.wishlist, name='wishlist'),
+    path('wishlist/toggle/<int:product_id>/', features.toggle_wishlist, name='toggle_wishlist'),
+    path('products/<slug:slug>/review/', features.submit_review, name='submit_review'),
+    path('products/<slug:slug>/notify/', features.stock_alert, name='stock_alert'),
+    path('newsletter/', features.newsletter_subscribe, name='newsletter_subscribe'),
+    path('robots.txt', features.robots_txt, name='robots_txt'),
+    path('sitemap.xml', sitemap, {'sitemaps': {'pages': StaticPagesSitemap, 'products': ProductSitemap}}, name='sitemap'),
     path('ai-assistant/', store.ai_assistant, name='ai_assistant'),
     path('register/', accounts.register, name='register'),
     path('login/', accounts.login_view, name='login'),

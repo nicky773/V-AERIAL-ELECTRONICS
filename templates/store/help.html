@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Help and policies | AERIAL ELECTRONICS{% endblock %}
+{% block meta_description %}How to order, pay, get delivery and warranty help at AERIAL ELECTRONICS in Kigali, Rwanda.{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width: 860px;">
+  <h1 class="fw-bold mb-4">Help and policies</h1>
+  <section class="mb-4"><h3 class="fw-bold h4">How to order</h3><p>Choose a product, add it to your cart and check out. Not sure yet? Tap <strong>Order on WhatsApp</strong> on any product page and our team will help you choose.</p></section>
+  <section class="mb-4"><h3 class="fw-bold h4">Payment</h3><p>We accept MTN Mobile Money. Your order is confirmed once payment is received. You can follow your order with the <a href="{% url 'track_order' %}">order tracker</a>.</p></section>
+  <section class="mb-4"><h3 class="fw-bold h4">Delivery</h3><p>For delivery times and fees to your area, contact us on <strong>{{ site_settings.phone }}</strong>.</p></section>
+  <section class="mb-4"><h3 class="fw-bold h4">Warranty and faulty items</h3><p>Warranty depends on the product. If an item is faulty, contact us with your invoice number as soon as you notice the problem, and we will help you.</p></section>
+  <section class="mb-4"><h3 class="fw-bold h4">Contact us</h3><p class="mb-1">Phone: {{ site_settings.phone }}</p><p class="mb-1">{{ site_settings.building }}, {{ site_settings.address }}</p><p><a href="{% url 'contact' %}">Send us a message</a></p></section>
+</div>
+{% endblock %}

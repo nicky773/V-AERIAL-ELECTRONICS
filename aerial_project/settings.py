@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.humanize',
+    'django.contrib.sitemaps',
     'crispy_forms',
     'crispy_bootstrap5',
     'store',
@@ -243,6 +244,15 @@ EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() == 'true'
 EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False').lower() == 'true'
 EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '20'))
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'AERIAL ELECTRONICS <aerialelectronics0@gmail.com>')
+SITE_URL = os.getenv('SITE_URL', 'https://v-aerial-electronics.onrender.com')
+GOOGLE_ANALYTICS_ID = os.getenv('GOOGLE_ANALYTICS_ID', '')
+SENTRY_DSN = os.getenv('SENTRY_DSN', '')
+if SENTRY_DSN:
+    try:
+        import sentry_sdk
+        sentry_sdk.init(dsn=SENTRY_DSN, send_default_pii=False)
+    except ImportError:
+        pass
 # Local development without a Gmail app password: print sign-in codes in the runserver terminal
 # instead of failing. Only applies when DEBUG is on, so production always sends real email.
 if DEBUG and not EMAIL_HOST_PASSWORD and EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend':
