@@ -4,10 +4,14 @@ from store.features import whatsapp_link
 from store.models import SiteSettings
 
 
+# The floating button opens a chat with the business phone and asks about the business.
+WELCOME_MESSAGE = 'Hello AERIAL ELECTRONICS, I visited your website and would like to ask about your business.'
+
+
 def site_settings(request):
     return {
         'site_settings': SiteSettings.get_settings(),
-        'whatsapp_link': whatsapp_link(),
+        'whatsapp_link': whatsapp_link(WELCOME_MESSAGE),
         'analytics_id': settings.GOOGLE_ANALYTICS_ID,
     }
 

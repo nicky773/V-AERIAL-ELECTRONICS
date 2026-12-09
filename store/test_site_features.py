@@ -228,3 +228,9 @@ class MissingHeroUploadTests(TestCase):
         site.refresh_from_db()
         self.assertFalse(site.hero_image)
         self.assertEqual(site.logo_image.name, 'site/logo.png')
+
+
+class WhatsAppWelcomeTests(TestCase):
+    def test_floating_button_opens_the_business_chat_with_a_question(self):
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, 'https://wa.me/250788945021?text=Hello%20AERIAL%20ELECTRONICS')
