@@ -31,27 +31,21 @@ class AuthenticationFlowTests(TestCase):
         with patch('accounts.otp.secrets.randbelow', return_value=7):
             self.assertEqual(generate_otp(), '000007')
 
-    def test_registration_sends_otp_and_activates_account_only_after_verification(self):
+    def test_registration_creates_an_active_account_and_goes_to_sign_in(self):
         response = self.client.post(reverse('register'), {
             'name': 'Test Customer',
             'email': 'Customer@example.com',
             'phone': '0788000000',
             'password': 'Strong-test-password-42!',
             'password_confirm': 'Strong-test-password-42!',
-        })
-        self.assertRedirects(response, reverse('verify_otp'))
+        }, follow=True)
+        self.assertRedirects(response, reverse('login'))
+        self.assertContains(response, 'Your account is ready')
         user = User.objects.get(email='customer@example.com')
-        self.assertFalse(user.is_active)
-        self.assertEqual(user.first_name, 'Test Customer')
-        self.assertEqual(mail.outbox[-1].to, ['customer@example.com'])
-        self.assertTrue(check_password(self.get_code(), EmailOTP.objects.get(user=user).code))
-
-        response = self.client.post(reverse('verify_otp'), {'code': self.get_code()})
-        self.assertRedirects(response, reverse('account'))
-        user.refresh_from_db()
         self.assertTrue(user.is_active)
+        self.assertEqual(user.first_name, 'Test Customer')
         self.assertTrue(PhoneCredential.objects.get(user=user).verified)
-        self.assertTrue(response.wsgi_request.user.is_authenticated)
+        self.assertEqual(len(mail.outbox), 0)
 
     def test_registration_requires_password_confirmation_and_rejects_duplicate_email_case_insensitively(self):
         response = self.client.post(reverse('register'), {
@@ -145,15 +139,14 @@ class AuthenticationFlowTests(TestCase):
         self.assertTrue(check_password(self.get_code(mail.outbox[-1].body), new_otp.code))
 
     @patch('accounts.otp.send_mail', side_effect=OSError('mail unavailable'))
-    def test_registration_rolls_back_if_email_cannot_be_sent(self, mocked_send_mail):
-        with self.assertLogs('accounts.views', level='ERROR'):
-            response = self.client.post(reverse('register'), {
-                'name': 'Test Customer', 'email': 'offline@example.com',
-                'password': 'Strong-test-password-42!', 'password_confirm': 'Strong-test-password-42!',
-            })
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(User.objects.filter(email='offline@example.com').exists())
-        self.assertContains(response, 'could not send the verification email')
+    def test_registration_does_not_depend_on_the_verification_email(self, mocked_send_mail):
+        response = self.client.post(reverse('register'), {
+            'name': 'Test Customer', 'email': 'offline@example.com',
+            'password': 'Strong-test-password-42!', 'password_confirm': 'Strong-test-password-42!',
+        })
+        self.assertRedirects(response, reverse('login'))
+        self.assertTrue(User.objects.get(email='offline@example.com').is_active)
+        mocked_send_mail.assert_not_called()
 
     def test_forgot_password_is_generic_and_resets_password_after_otp(self):
         user = User.objects.create_user(username='reset@example.com', email='reset@example.com', password='Old-strong-password-42!')
@@ -195,49 +188,40 @@ class AuthenticationFlowTests(TestCase):
         session['otp_last_sent'] = past.timestamp()
         session.save()
 
-    def test_unverified_registration_gets_a_new_code_when_registering_again(self):
+    def test_registering_twice_with_the_same_email_is_refused(self):
         payload = {
             'name': 'Pending Customer', 'email': 'pending@example.com',
             'password': 'Strong-test-password-42!', 'password_confirm': 'Strong-test-password-42!',
         }
         self.client.post(reverse('register'), payload)
-        self.age_pending_codes()
-
         response = self.client.post(reverse('register'), payload)
-        self.assertRedirects(response, reverse('verify_otp'))
-        user = User.objects.get(email='pending@example.com')
-        self.assertFalse(user.is_active)
-        self.assertEqual(len(mail.outbox), 2)
-        self.assertEqual(EmailOTP.objects.filter(user=user, purpose='registration', used=False).count(), 1)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'already exists')
+        self.assertEqual(User.objects.filter(email='pending@example.com').count(), 1)
 
-        response = self.client.post(reverse('verify_otp'), {'code': self.get_code()})
-        self.assertRedirects(response, reverse('account'))
-        user.refresh_from_db()
-        self.assertTrue(user.is_active)
-
-    def test_unverified_registration_with_wrong_password_is_still_rejected(self):
+    def test_second_registration_with_another_password_is_refused(self):
         payload = {
             'name': 'Pending Customer', 'email': 'pending2@example.com',
             'password': 'Strong-test-password-42!', 'password_confirm': 'Strong-test-password-42!',
         }
         self.client.post(reverse('register'), payload)
-        self.age_pending_codes()
         other = {**payload, 'password': 'Other-strong-password-99!', 'password_confirm': 'Other-strong-password-99!'}
         response = self.client.post(reverse('register'), other)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'already exists')
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 0)
 
-    def test_unverified_account_receives_new_code_when_signing_in(self):
-        payload = {
-            'name': 'Late Customer', 'email': 'late@example.com',
-            'password': 'Strong-test-password-42!', 'password_confirm': 'Strong-test-password-42!',
-        }
-        self.client.post(reverse('register'), payload)
+    def test_pending_account_from_an_old_sign_up_gets_a_code_when_signing_in(self):
+        user = User.objects.create_user(
+            username='late@example.com', email='late@example.com',
+            password='Strong-test-password-42!', is_active=False,
+        )
+        EmailOTP.objects.create(user=user, purpose='registration', code=make_password('000000'))
         self.age_pending_codes()
         response = self.client.post(reverse('login'), {'identifier': 'late@example.com', 'password': 'Strong-test-password-42!'})
         self.assertRedirects(response, reverse('verify_otp'))
-        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[-1].subject, 'Your Account Verification Code')
         self.assertFalse(response.wsgi_request.user.is_authenticated)
 
     def test_deactivated_account_cannot_be_reactivated_through_registration(self):

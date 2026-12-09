@@ -155,12 +155,12 @@ def register(request):
                 existing_user = User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).first()
                 pending_user = _pending_registration_user(existing_user, password) if existing_user else None
                 if pending_user:
-                    # Same unverified account, correct password: send a fresh code instead of blocking the user.
+                    # Account from an older sign-up that was never verified: send it a fresh code.
                     resumed = _send_registration_code(request, pending_user)
                     if resumed:
                         return resumed
                 elif existing_user:
-                    messages.error(request, 'An account with this email already exists. If you have not verified it yet, sign in with your password to receive a new code.')
+                    messages.error(request, 'An account with this email already exists. Sign in with your password instead.')
                 elif raw_phone and len(phone) < 12:
                     messages.error(request, 'Enter a valid Rwanda phone number or leave it blank.')
                 elif phone and PhoneCredential.objects.filter(phone=phone).exists():
@@ -181,27 +181,15 @@ def register(request):
                                     email=email,
                                     password=password,
                                     first_name=full_name,
-                                    is_active=False,
                                 )
                                 if phone:
-                                    PhoneCredential.objects.create(user=user, phone=phone)
-                                issue_email_otp(
-                                    user,
-                                    'registration',
-                                    'Your Account Verification Code',
-                                    'Thank you for registering on AERIAL ELECTRONICS.',
-                                )
+                                    PhoneCredential.objects.create(user=user, phone=phone, verified=True)
                         except IntegrityError:
                             messages.error(request, 'An account with this email or phone already exists.')
-                        except OTPRateLimitError:
-                            messages.warning(request, 'Please wait before requesting another verification code.')
-                        except Exception:
-                            logger.exception('Could not send the registration verification email.')
-                            messages.error(request, 'We could not send the verification email. Check your email settings and try again.')
                         else:
-                            _set_otp_session(request, user, 'registration')
-                            messages.success(request, f'We sent a verification code to {user.email}.')
-                            return redirect('verify_otp')
+                            # The account is ready at once. Signing in still asks for a code sent by email.
+                            messages.success(request, 'Your account is ready. Sign in with your email and password.')
+                            return redirect('login')
     return render(request, 'accounts/register.html')
 
 
