@@ -13,7 +13,7 @@ PASSWORD = 'Strong-test-password-42!'
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class AdminReplyTests(TestCase):
     def setUp(self):
-        self.admin = User.objects.create_user(username='boss@example.com', email='boss@example.com', password=PASSWORD, is_staff=True)
+        self.admin = User.objects.create_user(username='boss@example.com', email='boss@example.com', password=PASSWORD, is_staff=True, is_superuser=True)
         self.customer = User.objects.create_user(username='cust@example.com', email='cust@example.com', password=PASSWORD)
         self.message = CustomerMessage.objects.create(
             name='Amina', email='amina@example.com', subject='Delivery question', message='When will my order arrive?',

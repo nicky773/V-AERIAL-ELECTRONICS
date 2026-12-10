@@ -173,7 +173,7 @@ class AuthenticationFlowTests(TestCase):
         self.assertIsNone(self.client.session.get('otp_user_id'))
 
     def test_administrator_sign_in_requires_otp(self):
-        user = User.objects.create_user(username='admin@example.com', email='admin@example.com', password='Strong-test-password-42!', is_staff=True)
+        user = User.objects.create_user(username='admin@example.com', email='admin@example.com', password='Strong-test-password-42!', is_staff=True, is_superuser=True)
         response = self.client.post(reverse('login'), {'identifier': user.email, 'password': 'Strong-test-password-42!'})
         self.assertRedirects(response, reverse('verify_otp'))
         response = self.client.post(reverse('verify_otp'), {'code': self.get_code()})

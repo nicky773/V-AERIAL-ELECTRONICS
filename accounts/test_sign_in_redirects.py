@@ -15,7 +15,7 @@ class SignInRedirectTests(TestCase):
             'sign.in@example.com', email='sign.in@example.com', password=TEST_PASSWORD,
         )
         self.staff = User.objects.create_user(
-            'admin.user@example.com', email='admin.user@example.com', password=TEST_PASSWORD, is_staff=True,
+            'admin.user@example.com', email='admin.user@example.com', password=TEST_PASSWORD, is_staff=True, is_superuser=True,
         )
 
     def test_signed_in_customer_opening_sign_in_goes_to_their_account(self):

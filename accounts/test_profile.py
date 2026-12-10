@@ -37,7 +37,7 @@ class ProfileTests(TestCase):
 
     def setUp(self):
         self.customer = User.objects.create_user(username='cust@example.com', email='cust@example.com', password=PASSWORD, first_name='Amina')
-        self.staff = User.objects.create_user(username='boss@example.com', email='boss@example.com', password=PASSWORD, is_staff=True)
+        self.staff = User.objects.create_user(username='boss@example.com', email='boss@example.com', password=PASSWORD, is_staff=True, is_superuser=True)
 
     def upload(self, name='me.png', content=None, content_type='image/png'):
         return SimpleUploadedFile(name, content if content is not None else png_bytes(), content_type=content_type)

@@ -23,7 +23,7 @@ class ChangePercentTests(TestCase):
 
 class DashboardTestCase(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user('dashboard_staff', is_staff=True)
+        self.staff = User.objects.create_user('dashboard_staff', is_staff=True, is_superuser=True)
         self.customer = User.objects.create_user('dashboard_customer')
         self.client.force_login(self.staff)
 

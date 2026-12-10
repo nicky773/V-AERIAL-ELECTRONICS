@@ -15,7 +15,7 @@ from payments.views import mark_payment_paid
 class AdminPaymentInvoiceTests(TestCase):
     def setUp(self):
         self.customer = User.objects.create_user(username='customer', email='customer@example.com', password='test-pass')
-        self.staff = User.objects.create_user(username='staff', password='test-pass', is_staff=True)
+        self.staff = User.objects.create_user(username='staff', password='test-pass', is_staff=True, is_superuser=True)
         self.order = Order.objects.create(
             user=self.customer,
             phone='+250788000000',

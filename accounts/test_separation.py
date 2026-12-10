@@ -16,7 +16,7 @@ class SharedSignInTests(TestCase):
 
     def setUp(self):
         self.customer = User.objects.create_user(username='shopper@example.com', email='shopper@example.com', password=PASSWORD)
-        self.admin = User.objects.create_user(username='boss@example.com', email='boss@example.com', password=PASSWORD, is_staff=True)
+        self.admin = User.objects.create_user(username='boss@example.com', email='boss@example.com', password=PASSWORD, is_staff=True, is_superuser=True)
 
     def test_customer_signs_in_and_receives_login_code(self):
         response = self.client.post(reverse('login'), {'identifier': self.customer.email, 'password': PASSWORD})
