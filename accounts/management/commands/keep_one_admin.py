@@ -17,23 +17,34 @@ def history_count(user):
 
 class Command(BaseCommand):
     help = (
-        'Make one named account the only administrator. Other administrators with no orders, messages or '
-        'reviews are deleted. Other administrators with history keep their account and lose admin rights. '
-        'Shows the plan unless --apply is given.'
+        'Make one account the only administrator, chosen by full name or by email. Other administrators with '
+        'no orders, messages or reviews are deleted. Other administrators with history keep their account and '
+        'lose admin rights. Shows the plan unless --apply is given.'
     )
 
     def add_arguments(self, parser):
-        parser.add_argument('--keep', required=True, help='Full name of the one administrator to keep, e.g. "Byiringiro Joseph".')
+        group = parser.add_mutually_exclusive_group(required=True)
+        group.add_argument('--keep', help='Full name of the one administrator to keep, e.g. "Byiringiro Joseph".')
+        group.add_argument('--keep-email', help='Email of the one administrator to keep, e.g. aerialelectronics0@gmail.com.')
         parser.add_argument('--apply', action='store_true', help='Make the change. Without this flag nothing is changed.')
+
+    def find_keeper(self, options):
+        User = get_user_model()
+        if options['keep_email']:
+            email = options['keep_email'].strip()
+            label = email
+            matches = list(User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)))
+        else:
+            label = options['keep']
+            wanted = ' '.join(label.split()).casefold()
+            matches = [user for user in User.objects.all() if full_name(user).casefold() == wanted]
+        if len(matches) != 1:
+            raise CommandError(f'Found {len(matches)} accounts for "{label}". Need exactly one. Nothing was changed.')
+        return matches[0]
 
     def handle(self, *args, **options):
         User = get_user_model()
-        wanted = ' '.join(options['keep'].split()).casefold()
-        matches = [user for user in User.objects.all() if full_name(user).casefold() == wanted]
-        if len(matches) != 1:
-            raise CommandError(f'Found {len(matches)} accounts named "{options["keep"]}". Need exactly one. Nothing was changed.')
-
-        keeper = matches[0]
+        keeper = self.find_keeper(options)
         others = list(User.objects.filter(Q(is_staff=True) | Q(is_superuser=True)).exclude(pk=keeper.pk).order_by('id'))
         plan = [(user, history_count(user)) for user in others]
 
