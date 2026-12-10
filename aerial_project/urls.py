@@ -71,6 +71,7 @@ urlpatterns = [
     path('order/<int:order_id>/invoice/', orders.customer_invoice, name='customer_invoice'),
     path('order/<int:order_id>/invoice/download/', orders.customer_invoice_download, name='customer_invoice_download'),
     path('payments/mtn/callback/', payments.mtn_callback, name='mtn_callback'),
+    path('payments/mtn/status/<int:order_id>/', payments.mtn_payment_status, name='mtn_payment_status'),
     path('payments/confirm/<int:order_id>/', payments.confirm_payment, name='confirm_payment'),
     path('admin-panel/', dashboard.dashboard, name='admin_dashboard'),
     path('admin-panel/categories/', dashboard.categories, name='admin_categories'),

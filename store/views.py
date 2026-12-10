@@ -16,6 +16,7 @@ from .models import Cart, Category, Product, Promotion, SiteSettings
 from . import features
 from messaging.models import CustomerMessage
 from orders.models import Order, OrderItem
+from payments import momo
 from payments.models import Payment
 
 
@@ -183,6 +184,7 @@ def checkout(request):
         bank_reference = request.POST.get('bank_reference', '').strip()
         customer_name = request.POST.get('customer_name', '').strip() or request.user.get_full_name() or request.user.username
         payer_name = request.POST.get('payer_name', '').strip()
+        reference = ''
 
         if payment_method == 'equity':
             provider = 'Equity Bank Transfer'
@@ -192,6 +194,19 @@ def checkout(request):
             phone = bank_reference
         else:
             provider = 'MTN Mobile Money'
+            if momo.configured():
+                msisdn = momo.normalize_msisdn(phone)
+                if not msisdn:
+                    messages.error(request, 'Enter a valid MTN number, for example 0788 000 000.')
+                    return redirect('checkout')
+                reference = str(uuid.uuid4())
+                try:
+                    momo.request_payment(reference, msisdn, total, 'AERIAL ELECTRONICS order')
+                except Exception:
+                    logger.exception('Could not send the MTN MoMo payment prompt.')
+                    messages.error(request, 'We could not send the MTN payment prompt. Please try again in a moment.')
+                    return redirect('checkout')
+                phone = msisdn
 
         order = Order.objects.create(
             user=request.user,
@@ -203,7 +218,7 @@ def checkout(request):
         )
         for item in items:
             OrderItem.objects.create(order=order, product=item.product, quantity=item.quantity, price=item.product.price)
-        reference = 'AER-' + uuid.uuid4().hex[:10].upper()
+        reference = reference or 'AER-' + uuid.uuid4().hex[:10].upper()
         Payment.objects.create(order=order, provider=provider, phone=phone, reference=reference, amount=total)
         items.delete()
         if payment_method in {'equity', 'bk'}:

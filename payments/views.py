@@ -3,6 +3,7 @@ import logging
 import os
 
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
@@ -11,8 +12,9 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
+from . import momo
 from .models import Payment
-from orders.models import Invoice
+from orders.models import Invoice, Order
 from store.models import Product
 
 
@@ -126,3 +128,28 @@ def confirm_payment(request, order_id):
     payment = get_object_or_404(Payment, order_id=order_id)
     invoice = mark_payment_paid(payment)
     return JsonResponse({'status': 'paid', 'invoice': invoice.number})
+
+
+@login_required
+def mtn_payment_status(request, order_id):
+    """Check MTN MoMo for the customer's order and mark it paid or failed. Used by the order page."""
+    order = get_object_or_404(Order, id=order_id, user=request.user)
+    payment = Payment.objects.filter(order=order).first()
+    if payment is None:
+        return JsonResponse({'status': 'none'})
+    if payment.status != 'paid' and payment.provider == 'MTN Mobile Money' and momo.configured():
+        try:
+            provider_status = momo.payment_status(payment.reference)
+        except Exception:
+            logger.exception('Could not check MTN MoMo payment %s', payment.reference)
+        else:
+            if provider_status == 'SUCCESSFUL':
+                mark_payment_paid(payment)
+            elif provider_status == 'FAILED' and payment.status != 'failed':
+                payment.status = 'failed'
+                payment.save(update_fields=['status'])
+                payment.order.payment_status = 'failed'
+                payment.order.save(update_fields=['payment_status'])
+                release_reserved_stock(payment.order)
+    payment.refresh_from_db()
+    return JsonResponse({'status': payment.status})
