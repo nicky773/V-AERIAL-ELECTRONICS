@@ -4,16 +4,24 @@ from django.shortcuts import get_object_or_404, render
 
 import base64
 import io
+import os
 
 import qrcode
 
 from .models import Invoice, Order
+from store.views import BANK_ACCOUNT_FALLBACK
 
 
 @login_required
 def order_detail(request, order_id):
     order = get_object_or_404(Order, id=order_id, user=request.user)
-    return render(request, 'store/order_detail.html', {'order': order})
+    payment = getattr(order, 'payment', None)
+    pay_to = ''
+    if payment and payment.provider == 'Equity Bank Transfer':
+        pay_to = os.getenv('EQUITY_BANK_ACCOUNT', '').strip() or BANK_ACCOUNT_FALLBACK
+    elif payment and payment.provider == 'Bank of Kigali Transfer':
+        pay_to = os.getenv('BK_ACCOUNT', '').strip() or BANK_ACCOUNT_FALLBACK
+    return render(request, 'store/order_detail.html', {'order': order, 'pay_to': pay_to})
 
 
 @login_required
