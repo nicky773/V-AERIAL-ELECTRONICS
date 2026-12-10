@@ -106,14 +106,14 @@ def _otp_page_context(request, user):
 
 
 def _pending_registration_user(user, password):
-    """Return an unverified self-registered account whose password matches, so it can get a fresh code.
+    """Return an unverified sign-up whose password matches, so it can get a fresh code.
 
-    Accounts that have signed in before, or that were never created through registration,
-    are excluded so a deactivated account cannot be reactivated through the sign-up flow.
+    An unverified sign-up is an inactive account that has never signed in and has no orders.
+    Accounts that have signed in before are excluded, so a deactivated account cannot be
+    reactivated through the sign-up flow. A sign-up whose first email never arrived has no
+    code on record, so a code is not required here: the new code is what proves the email.
     """
-    if user is None or user.is_active or user.last_login is not None:
-        return None
-    if not EmailOTP.objects.filter(user=user, purpose='registration').exists():
+    if user is None or user.is_active or user.last_login is not None or user.orders.exists():
         return None
     return user if user.check_password(password) else None
 
