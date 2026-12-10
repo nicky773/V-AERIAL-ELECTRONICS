@@ -158,6 +158,9 @@ def remove_from_cart(request, item_id):
     return redirect('cart')
 
 
+BANK_ACCOUNT_FALLBACK = 'Ask us on WhatsApp for the account number'
+
+
 @login_required
 def checkout(request):
     session_cart = request.session.get('cart', {})
@@ -212,8 +215,9 @@ def checkout(request):
     return render(request, 'store/checkout.html', {
         'items': items,
         'total': total,
-        'equity_account': os.getenv('EQUITY_BANK_ACCOUNT', 'Configure Equity account in .env'),
-        'bk_account': os.getenv('BK_ACCOUNT', 'Configure BK account in .env'),
+        # Set these in the hosting settings. Customers never see setup instructions.
+        'equity_account': os.getenv('EQUITY_BANK_ACCOUNT', '').strip() or BANK_ACCOUNT_FALLBACK,
+        'bk_account': os.getenv('BK_ACCOUNT', '').strip() or BANK_ACCOUNT_FALLBACK,
     })
 
 
