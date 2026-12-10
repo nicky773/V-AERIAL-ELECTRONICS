@@ -76,21 +76,28 @@ class KeepOneAdminTests(TestCase):
     def test_dry_run_lists_the_plan_and_changes_nothing(self):
         output = self.run_command()
         self.assertIn('Nothing changed', output)
-        self.assertIn('Delete account', output)
-        self.assertIn('Remove admin rights, keep account', output)
+        self.assertIn('Make customer', output)
+        self.assertNotIn('Delete account', output)
         self.assertTrue(User.objects.filter(pk=self.old_admin.pk, is_staff=True).exists())
         self.assertTrue(User.objects.filter(pk=self.super_admin.pk, is_superuser=True).exists())
 
-    def test_apply_deletes_admins_without_history_and_keeps_the_rest(self):
+    def test_apply_makes_other_admins_customers_and_keeps_all_accounts(self):
         self.run_command('--apply')
         self.keeper.refresh_from_db()
         self.assertTrue(self.keeper.is_superuser and self.keeper.is_staff and self.keeper.is_active)
-        self.assertFalse(User.objects.filter(pk=self.old_admin.pk).exists())
-        self.super_admin.refresh_from_db()
-        self.assertFalse(self.super_admin.is_staff or self.super_admin.is_superuser)
+        for user in (self.old_admin, self.super_admin):
+            user.refresh_from_db()
+            self.assertFalse(user.is_staff or user.is_superuser)
         self.assertEqual(Order.objects.filter(user=self.super_admin).count(), 1)
         self.customer.refresh_from_db()
         self.assertFalse(self.customer.is_staff)
+
+    def test_delete_flag_deletes_only_admins_without_history(self):
+        self.run_command('--delete-without-history', '--apply')
+        self.assertFalse(User.objects.filter(pk=self.old_admin.pk).exists())
+        self.super_admin.refresh_from_db()
+        self.assertFalse(self.super_admin.is_superuser)
+        self.assertEqual(Order.objects.filter(user=self.super_admin).count(), 1)
 
     def test_wrong_or_duplicate_name_stops_before_any_change(self):
         with self.assertRaises(CommandError):
