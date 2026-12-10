@@ -61,6 +61,7 @@
       <div class="acc-actions">
         <a class="acc-btn acc-btn-blue" href="{% url 'products' %}"><i class="bi bi-cart3"></i> Shop new devices</a>
         <a class="acc-btn acc-btn-outline" href="{% if latest_order %}{% url 'order_detail' latest_order.id %}{% else %}{% url 'products' %}{% endif %}"><i class="bi bi-truck"></i> Track order</a>
+        <form method="post" action="{% url 'logout' %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit"><i class="bi bi-box-arrow-right"></i> Sign out</button></form>
         <a class="acc-btn acc-btn-outline" href="{% url 'profile' %}"><i class="bi bi-person-gear"></i> {% if user.profile.photo %}Edit profile{% else %}Add profile photo{% endif %}</a>
       </div>
     </div>
