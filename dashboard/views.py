@@ -1,5 +1,5 @@
 from django.contrib import messages as django_messages
-from django.contrib.admin.views.decorators import staff_member_required
+from accounts.access import admin_required
 import datetime
 import logging
 
@@ -50,12 +50,12 @@ def _change_percent(current, previous):
     return round((current - previous) * 100 / previous, 1)
 
 
-@staff_member_required
+@admin_required
 def dashboard(request):
     paid_orders = Order.objects.filter(payment_status='paid')
     paid_items = OrderItem.objects.filter(order__payment_status='paid')
     all_orders = Order.objects.all()
-    customers = User.objects.filter(is_staff=False)
+    customers = User.objects.filter(is_superuser=False)
 
     # Compare this calendar month so far with the same number of days last month,
     # so a part-finished month is not measured against a full one.
@@ -144,7 +144,7 @@ def dashboard(request):
     })
 
 
-@staff_member_required
+@admin_required
 def categories(request):
     if request.method == 'POST':
         action = request.POST.get('action')
@@ -175,7 +175,7 @@ def categories(request):
     return render(request, 'dashboard/categories.html', {'categories': Category.objects.all().order_by('name')})
 
 
-@staff_member_required
+@admin_required
 def inventory(request):
     if request.method == 'POST':
         if request.POST.get('action') == 'delete':
@@ -219,7 +219,7 @@ def inventory(request):
     })
 
 
-@staff_member_required
+@admin_required
 def orders(request):
     if request.method == 'POST':
         order = get_object_or_404(Order, id=request.POST['order_id'])
@@ -279,14 +279,14 @@ def orders(request):
     })
 
 
-@staff_member_required
+@admin_required
 def customers(request):
     from django.core.paginator import Paginator
     from django.db.models import Count, Q
 
     query = request.GET.get('q', '').strip()
     status = request.GET.get('status', 'all')
-    all_customers = User.objects.filter(is_staff=False)
+    all_customers = User.objects.filter(is_superuser=False)
 
     customers = all_customers.order_by('-date_joined')
     if query:
@@ -316,7 +316,7 @@ def customers(request):
     })
 
 
-@staff_member_required
+@admin_required
 def messages(request):
     if request.method == 'POST':
         message = get_object_or_404(CustomerMessage, id=request.POST.get('message_id'))
@@ -348,7 +348,7 @@ def messages(request):
     return render(request, 'dashboard/messages.html', {'customer_messages': CustomerMessage.objects.order_by('-created_at')})
 
 
-@staff_member_required
+@admin_required
 def promotions(request):
     if request.method == 'POST':
         action = request.POST.get('action', 'create')
@@ -369,7 +369,7 @@ def promotions(request):
     return render(request, 'dashboard/promotions.html', {'promotions': Promotion.objects.all().order_by('-starts_at')})
 
 
-@staff_member_required
+@admin_required
 def invoices(request):
     issued = Order.objects.filter(invoice__isnull=False).select_related('invoice', 'user')
     return render(request, 'dashboard/invoices.html', {
@@ -379,7 +379,7 @@ def invoices(request):
     })
 
 
-@staff_member_required
+@admin_required
 def invoice_detail(request, order_id):
     order = get_object_or_404(Order.objects.select_related('user', 'payment', 'invoice').prefetch_related('items__product'), id=order_id, invoice__isnull=False)
     return render(request, 'store/invoice.html', {
@@ -390,7 +390,7 @@ def invoice_detail(request, order_id):
     })
 
 
-@staff_member_required
+@admin_required
 def payment_list(request):
     from payments.views import mark_payment_paid
 
@@ -443,7 +443,7 @@ def payment_list(request):
     })
 
 
-@staff_member_required
+@admin_required
 def reports(request):
     paid_orders = Order.objects.filter(payment_status='paid')
     paid_items = OrderItem.objects.filter(order__payment_status='paid')
@@ -485,7 +485,7 @@ def reports(request):
     })
 
 
-@staff_member_required
+@admin_required
 def website(request):
     settings = SiteSettings.get_settings()
     if request.method == 'POST':

@@ -27,7 +27,7 @@ from fido2.webauthn import (
     PublicKeyCredentialUserEntity,
 )
 
-from django.contrib.admin.views.decorators import staff_member_required
+from .access import admin_required, is_admin
 
 from .forms import ProfileForm
 from .models import PasskeyCredential, PhoneCredential, UserProfile
@@ -83,7 +83,7 @@ def _signed_in_destination(user, next_url=''):
     """Where a signed-in user belongs: the page they asked for, else the admin dashboard or their account."""
     if next_url:
         return next_url
-    return reverse('admin_dashboard') if user.is_staff else reverse('account')
+    return reverse('admin_dashboard') if is_admin(user) else reverse('account')
 
 
 def _otp_page_context(request, user):
@@ -209,7 +209,7 @@ def login_view(request):
         remember = bool(request.POST.get('remember'))
         if user and user.is_active:
             # One sign-in for customers and administrators. Each gets a code by email; the purpose decides where they land.
-            if user.is_staff:
+            if is_admin(user):
                 purpose = 'admin-login'
                 subject = 'Administrator Sign-In Code'
                 greeting = 'Use this code to finish signing in to the administration area.'
@@ -481,7 +481,7 @@ def profile(request):
     return _handle_profile(request, 'base.html', 'profile')
 
 
-@staff_member_required
+@admin_required
 def admin_profile(request):
     return _handle_profile(request, 'dashboard/base.html', 'admin_profile')
 
@@ -492,7 +492,7 @@ def logout_view(request):
 
 
 def passkey_options(request):
-    if not request.user.is_staff:
+    if not is_admin(request.user):
         return redirect('account')
     host = request.get_host().split(':')[0]
     if host == '127.0.0.1':
@@ -541,7 +541,7 @@ def passkey_options(request):
 @login_required
 @require_POST
 def passkey_register_begin(request):
-    if not request.user.is_staff:
+    if not is_admin(request.user):
         return JsonResponse({'error': 'Administrator access required.'}, status=403)
     server = get_passkey_server(request)
     user = PublicKeyCredentialUserEntity(
@@ -590,7 +590,7 @@ def passkey_register_begin(request):
 @login_required
 @require_POST
 def passkey_register_complete(request):
-    if not request.user.is_staff:
+    if not is_admin(request.user):
         return JsonResponse({'error': 'Administrator access required.'}, status=403)
     try:
         response_data = __import__('json').loads(request.body or '{}')
@@ -624,7 +624,7 @@ def passkey_register_complete(request):
 @login_required
 @require_POST
 def passkey_verify_begin(request):
-    if not request.user.is_staff:
+    if not is_admin(request.user):
         return JsonResponse({'error': 'Administrator access required.'}, status=403)
     items = PasskeyCredential.objects.filter(user=request.user)
     if not items.exists():
@@ -660,7 +660,7 @@ def passkey_verify_begin(request):
 @login_required
 @require_POST
 def passkey_verify_complete(request):
-    if not request.user.is_staff:
+    if not is_admin(request.user):
         return JsonResponse({'error': 'Administrator access required.'}, status=403)
     try:
         response_data = __import__('json').loads(request.body or '{}')
@@ -696,7 +696,7 @@ def passkey_verify_complete(request):
 
 @require_POST
 def passkey_login_begin(request):
-    items = list(PasskeyCredential.objects.filter(user__is_staff=True).select_related('user'))
+    items = list(PasskeyCredential.objects.filter(user__is_superuser=True).select_related('user'))
     if not items:
         return JsonResponse({'error': 'No administrator face or fingerprint passkey has been registered.'}, status=400)
 
@@ -732,7 +732,7 @@ def passkey_login_complete(request):
     if not state_session:
         return JsonResponse({'error': 'Face or fingerprint sign-in session expired.'}, status=400)
 
-    items = list(PasskeyCredential.objects.filter(user__is_staff=True).select_related('user'))
+    items = list(PasskeyCredential.objects.filter(user__is_superuser=True).select_related('user'))
     try:
         response_id = websafe_decode(response_data['rawId'])
     except Exception:

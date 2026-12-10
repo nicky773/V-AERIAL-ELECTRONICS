@@ -27,9 +27,9 @@
         <div id="google_translate_element" aria-label="Language translation"></div>
         <button class="btn theme-toggle themeToggle" type="button" title="Switch light or dark mode"><i class="bi bi-moon-stars"></i></button>
         <button id="aiNavToggle" class="btn btn-primary ai-nav-button" type="button"><i class="bi bi-stars"></i> AERIAL AI</button>
-        {% if user.is_authenticated and user.is_staff %}<a class="btn btn-outline-dark" href="{% url 'admin_dashboard' %}"><i class="bi bi-grid"></i> Admin panel</a>{% endif %}
+        {% if user.is_authenticated and user.is_superuser %}<a class="btn btn-outline-dark" href="{% url 'admin_dashboard' %}"><i class="bi bi-grid"></i> Admin panel</a>{% endif %}
         <a class="btn btn-light position-relative" href="{% url 'cart' %}"><i class="bi bi-bag"></i> Cart</a>
-        {% if user.is_authenticated and not user.is_staff %}<a class="btn btn-outline-primary" href="{% url 'account' %}"><i class="bi bi-person"></i> Account</a><form method="post" action="{% url 'logout' %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit"><i class="bi bi-box-arrow-right"></i> Sign out</button></form>{% elif not user.is_authenticated %}<a class="btn btn-outline-primary" href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right"></i> Sign in</a>{% endif %}
+        {% if user.is_authenticated and not user.is_superuser %}<a class="btn btn-outline-primary" href="{% url 'account' %}"><i class="bi bi-person"></i> Account</a><form method="post" action="{% url 'logout' %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit"><i class="bi bi-box-arrow-right"></i> Sign out</button></form>{% elif not user.is_authenticated %}<a class="btn btn-outline-primary" href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right"></i> Sign in</a>{% endif %}
       </div>
     </div>
   </div>

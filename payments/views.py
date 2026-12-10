@@ -4,7 +4,7 @@ import os
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.contrib.admin.views.decorators import staff_member_required
+from accounts.access import admin_required
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
 from django.http import HttpResponseForbidden, JsonResponse
@@ -122,7 +122,7 @@ def mtn_callback(request):
     return JsonResponse({'received': True, 'status': payment.status})
 
 
-@staff_member_required
+@admin_required
 @require_POST
 def confirm_payment(request, order_id):
     payment = get_object_or_404(Payment, order_id=order_id)

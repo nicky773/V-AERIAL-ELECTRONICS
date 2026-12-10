@@ -15,6 +15,10 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
+
+from accounts.access import is_admin
+
+admin.site.has_permission = lambda request: is_admin(request.user)
 from django.urls import path, re_path
 from django.conf import settings
 from django.conf.urls.static import static
