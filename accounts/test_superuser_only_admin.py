@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from accounts.access import is_admin
 from accounts.views import _signed_in_destination
+from orders.models import Order
 
 PASSWORD = 'Strong-test-password-42!'
 
@@ -64,6 +65,7 @@ class KeepOneAdminTests(TestCase):
         self.keeper = User.objects.create_user(username='joseph@example.com', email='joseph@example.com', password=PASSWORD, first_name='Byiringiro Joseph', is_staff=True)
         self.old_admin = User.objects.create_user(username='old@example.com', email='old@example.com', password=PASSWORD, first_name='Old Admin', is_staff=True)
         self.super_admin = User.objects.create_superuser(username='second@example.com', email='second@example.com', password=PASSWORD, first_name='Second Super')
+        Order.objects.create(user=self.super_admin, customer_name='Second Super', phone='0788000000', address='Kigali', total=1000)
         self.customer = User.objects.create_user(username='customer@example.com', email='customer@example.com', password=PASSWORD, first_name='Customer')
 
     def run_command(self, *args):
@@ -71,21 +73,22 @@ class KeepOneAdminTests(TestCase):
         call_command('keep_one_admin', '--keep', 'Byiringiro Joseph', *args, stdout=out)
         return out.getvalue()
 
-    def test_dry_run_changes_nothing(self):
+    def test_dry_run_lists_the_plan_and_changes_nothing(self):
         output = self.run_command()
         self.assertIn('Nothing changed', output)
-        self.old_admin.refresh_from_db()
-        self.assertTrue(self.old_admin.is_staff)
-        self.assertTrue(User.objects.get(pk=self.super_admin.pk).is_superuser)
+        self.assertIn('Delete account', output)
+        self.assertIn('Remove admin rights, keep account', output)
+        self.assertTrue(User.objects.filter(pk=self.old_admin.pk, is_staff=True).exists())
+        self.assertTrue(User.objects.filter(pk=self.super_admin.pk, is_superuser=True).exists())
 
-    def test_apply_leaves_only_the_keeper_as_admin_and_keeps_customers(self):
+    def test_apply_deletes_admins_without_history_and_keeps_the_rest(self):
         self.run_command('--apply')
         self.keeper.refresh_from_db()
         self.assertTrue(self.keeper.is_superuser and self.keeper.is_staff and self.keeper.is_active)
-        for user in (self.old_admin, self.super_admin):
-            user.refresh_from_db()
-            self.assertFalse(user.is_staff or user.is_superuser)
-            self.assertTrue(User.objects.filter(pk=user.pk).exists())
+        self.assertFalse(User.objects.filter(pk=self.old_admin.pk).exists())
+        self.super_admin.refresh_from_db()
+        self.assertFalse(self.super_admin.is_staff or self.super_admin.is_superuser)
+        self.assertEqual(Order.objects.filter(user=self.super_admin).count(), 1)
         self.customer.refresh_from_db()
         self.assertFalse(self.customer.is_staff)
 
@@ -95,5 +98,4 @@ class KeepOneAdminTests(TestCase):
         User.objects.create_user(username='twin@example.com', email='twin@example.com', password=PASSWORD, first_name='Byiringiro Joseph')
         with self.assertRaises(CommandError):
             call_command('keep_one_admin', '--keep', 'Byiringiro Joseph', '--apply', stdout=StringIO())
-        self.old_admin.refresh_from_db()
-        self.assertTrue(self.old_admin.is_staff)
+        self.assertTrue(User.objects.filter(pk=self.old_admin.pk, is_staff=True).exists())

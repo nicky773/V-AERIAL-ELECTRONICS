@@ -1,0 +1,32 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Admins{% endblock %}
+{% block content %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <h1 class="h4 mb-1">Administrators</h1>
+    <p class="text-muted mb-4">Only these accounts can open the admin panel. Every other account is a customer.</p>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr><th>Name</th><th>Email</th><th>Access</th><th>Last sign-in</th><th>Joined</th><th>Access last changed by</th></tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td>{{ row.user.get_full_name|default:row.user.username }}</td>
+            <td>{{ row.user.email|default:row.user.username }}</td>
+            <td>{% if row.user.is_superuser %}Administrator{% else %}Staff only (no admin access){% endif %}</td>
+            <td>{{ row.user.last_login|date:"d M Y, H:i"|default:"Never" }}</td>
+            <td>{{ row.user.date_joined|date:"d M Y" }}</td>
+            <td>{% if row.changed_by %}{{ row.changed_by }} on {{ row.changed_at|date:"d M Y, H:i" }}{% else %}Not recorded{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-muted">No administrator accounts.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small text-muted mb-0">"Not recorded" means the change was made before this page could track it, or outside the Django admin site.</p>
+  </div>
+</div>
+{% endblock %}

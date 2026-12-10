@@ -84,6 +84,7 @@ urlpatterns = [
     path('admin-panel/payments/', dashboard.payment_list, name='admin_payments'),
     path('admin-panel/reports/', dashboard.reports, name='admin_reports'),
     path('admin-panel/customers/', dashboard.customers, name='admin_customers'),
+    path('admin-panel/admins/', dashboard.admin_accounts, name='admin_accounts'),
     path('admin-panel/messages/', dashboard.messages, name='admin_messages'),
     path('admin-panel/promotions/', dashboard.promotions, name='admin_promotions'),
     path('admin-panel/invoices/', dashboard.invoices, name='admin_invoices'),

@@ -317,6 +317,34 @@ def customers(request):
 
 
 @admin_required
+def admin_accounts(request):
+    """Every account that can open the admin panel, with the latest permission change made in Django admin."""
+    from django.contrib.admin.models import CHANGE, LogEntry
+    from django.contrib.contenttypes.models import ContentType
+    from django.db.models import Q
+
+    admins = list(User.objects.filter(Q(is_superuser=True) | Q(is_staff=True)).order_by('-is_superuser', 'first_name', 'id'))
+    latest_change = {}
+    entries = LogEntry.objects.filter(
+        content_type=ContentType.objects.get_for_model(User),
+        action_flag=CHANGE,
+        object_id__in=[str(user.pk) for user in admins],
+    ).select_related('user').order_by('action_time')
+    for entry in entries:
+        if any(label in entry.change_message for label in ('Staff status', 'Superuser status', 'is_staff', 'is_superuser')):
+            latest_change[entry.object_id] = entry
+    rows = []
+    for user in admins:
+        entry = latest_change.get(str(user.pk))
+        rows.append({
+            'user': user,
+            'changed_by': (entry.user.get_full_name() or entry.user.username) if entry else '',
+            'changed_at': entry.action_time if entry else None,
+        })
+    return render(request, 'dashboard/admins.html', {'rows': rows})
+
+
+@admin_required
 def messages(request):
     if request.method == 'POST':
         message = get_object_or_404(CustomerMessage, id=request.POST.get('message_id'))
