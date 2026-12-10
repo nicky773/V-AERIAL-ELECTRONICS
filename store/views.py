@@ -61,7 +61,7 @@ def add_to_cart(request, product_id):
         product.stock -= 1
         product.save(update_fields=['stock'])
 
-    messages.success(request, f'{product.name} added to cart. {product.stock} left in stock.')
+    messages.success(request, f'{product.name} added to cart.')
     return redirect('cart')
 
 
@@ -284,7 +284,7 @@ def _assistant_catalog():
     products = Product.objects.select_related('category').order_by('category__name', 'name')[:ASSISTANT_CATALOG_LIMIT]
     lines = []
     for p in products:
-        stock = f'{p.stock} in stock' if p.stock > 0 else 'OUT OF STOCK'
+        stock = 'in stock' if p.stock > 0 else 'OUT OF STOCK'
         description = ' '.join(p.description.split())[:200]
         lines.append(
             f'- {p.name} | category: {p.category.name} | price: RWF {p.price:,.0f} | {stock} | '
@@ -418,7 +418,7 @@ def ai_assistant(request):
         else:
             answer = 'To use the cart: select a product, choose Add to cart, adjust quantities or remove items, then choose Checkout.'
     elif matches:
-        product_lines = '\n'.join(f"• {p.name} — RWF {p.price:,.0f} ({p.stock} in stock)" for p in matches[:5])
+        product_lines = '\n'.join(f"• {p.name} — RWF {p.price:,.0f} (in stock)" for p in matches[:5])
         if rw:
             answer = 'Nabonye ibicuruzwa bikurikira:\n' + product_lines
         elif fr:
