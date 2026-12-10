@@ -6,6 +6,10 @@
   .db-kpi, .db-card { background: #fff; border: 1px solid #eef2f7; border-radius: 16px; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
   .row > [class*="col"] > .db-kpi, .row > [class*="col"] > .db-card { height: 100%; }
   .db-kpi { padding: 18px 20px; }
+  /* Light mode: the four summary cards are filled with the right blue. Dark mode keeps its own cards. */
+  html:not([data-theme="dark"]) .db-kpi { background: var(--ad-blue); border-color: var(--ad-blue); box-shadow: 0 8px 20px rgba(var(--ad-blue-rgb),.25); }
+  html:not([data-theme="dark"]) .db-kpi .db-kpi-label, html:not([data-theme="dark"]) .db-kpi .db-kpi-value { color: #fff; }
+  html:not([data-theme="dark"]) .db-kpi .db-vs { color: rgba(255,255,255,.85); }
   .db-card { padding: 20px; }
   .db-kpi-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .db-kpi-label { color: #64748b; font-size: .92rem; font-weight: 500; }
