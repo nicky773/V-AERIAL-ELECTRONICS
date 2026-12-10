@@ -243,7 +243,12 @@ def login_view(request):
                     return resumed
             else:
                 messages.error(request, 'Invalid email, phone number, or password.')
-    return render(request, 'accounts/login.html')
+                return render(request, 'accounts/login.html', {
+                    'reset_hint': True,
+                    'identifier': request.POST.get('identifier', '').strip(),
+                })
+    # After a password reset the email is filled in, so the customer only types the password.
+    return render(request, 'accounts/login.html', {'identifier': request.session.pop('signin_prefill', '')})
 
 
 def staff_login(request):
@@ -303,7 +308,8 @@ def reset_password(request):
                 user.set_password(password)
                 user.save(update_fields=['password'])
                 _clear_otp_session(request)
-                messages.success(request, 'Your password has been reset. Sign in with your new password.')
+                request.session['signin_prefill'] = user.email or user.username
+                messages.success(request, 'Your password has been reset. Sign in with your new password. We will email you a code next.')
                 return redirect('login')
     return render(request, 'accounts/reset_password.html')
 

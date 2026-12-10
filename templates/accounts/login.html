@@ -11,10 +11,16 @@
         <h1 class="signin-title" id="loginTitle">Sign in</h1>
         <p class="signin-sub">Welcome back! Please enter your details.</p>
 
+        {% if reset_hint %}
+        <div class="alert alert-light border small mb-3" role="note">
+          Forgot your password? <a href="{% url 'forgot_password' %}" class="fw-semibold">Reset it here</a>. We will email you a code, then you choose a new password.
+        </div>
+        {% endif %}
+
         <form method="post" class="auth-form" data-loading-form>
           {% csrf_token %}
           <label class="signin-label" for="loginIdentifier">Email or phone number</label>
-          <input id="loginIdentifier" type="text" name="identifier" class="form-control mb-3" placeholder="Enter your email or phone" autocomplete="username" required>
+          <input id="loginIdentifier" type="text" name="identifier" class="form-control mb-3" placeholder="Enter your email or phone" value="{{ identifier }}" autocomplete="username" required>
 
           <label class="signin-label" for="loginPassword">Password</label>
           <div class="input-group mb-3">
